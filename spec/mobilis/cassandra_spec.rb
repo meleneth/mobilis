@@ -44,7 +44,7 @@ RSpec.describe "Cassandra generation" do
       Dir.mktmpdir do |dir|
         Dir.chdir(dir) do
           db.service_writer.new(nil, env, db).write
-          expect(File.read("Dockerfile")).to include("FROM cassandra:4.1", "PasswordAuthenticator")
+          expect(File.read("Dockerfile")).to include("FROM cassandra:5.0.9-trixie", "PasswordAuthenticator")
           expect(File.read("entrypoint.sh")).to include("CREATE KEYSPACE IF NOT EXISTS", "GRANT SELECT", "GRANT MODIFY", "mobilis-cassandra-ready")
           Dir.mkdir("api")
           Dir.chdir("api") { api.service_writer.new(nil, env, api).write }

@@ -19,10 +19,10 @@ RSpec.describe Mobilis::ServiceWriter::Rails do
 
         described_class.allocate.normalize_rails_runtime
 
-        expect(File.read(".ruby-version")).to eq("ruby-4.0.2\n")
-        expect(File.read("Gemfile")).to include(%(ruby "4.0.2"))
+        expect(File.read(".ruby-version")).to eq("ruby-4.0.10\n")
+        expect(File.read("Gemfile")).to include(%(ruby "4.0.10"))
         dockerfile = File.read("Dockerfile")
-        expect(dockerfile).to include("FROM ruby:4.0.2-trixie as base")
+        expect(dockerfile).to include("FROM ruby:4.0.10-trixie as base")
         expect(dockerfile).to include('RUN mkdir -p "${BUNDLE_PATH}" && chmod -R 777 "${BUNDLE_PATH}"')
         expect(File.read("bin/docker-entrypoint")).to include("for attempt in 1 2 3 4 5")
       end
@@ -107,7 +107,7 @@ RSpec.describe Mobilis::ServiceWriter::Rails do
         )
         expect(dockerfile).to include("COPY #{service_name}/ .")
         expect(dockerfile).to include("COPY #{service_name}/vendor/* ./vendor/")
-        expect(dockerfile).to include("FROM ruby:4.0.2-trixie AS base")
+        expect(dockerfile).to include("FROM ruby:4.0.10-trixie AS base")
         expect(File.read(File.join(dir, service_name, "Dockerfile.dockerignore"))).to eq(<<~IGNORE)
           **
           !#{service_name}/

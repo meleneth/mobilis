@@ -32,7 +32,7 @@ RSpec.describe Mobilis::Realized::S3Storage do
 
   it "#compose" do
     expect(realized_s3.compose.clean_shrunk).to eq(
-      image: "chrislusf/seaweedfs:4.37",
+      image: "chrislusf/seaweedfs:4.57_full",
       ports: [
         "${ASSETS_S3_PORT}:8333"
       ],

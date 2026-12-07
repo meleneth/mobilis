@@ -15,7 +15,7 @@ RSpec.describe Mobilis::Realized::Loki do
   it "#compose" do
     expect(loki_node.compose.clean_shrunk).to eq(
       {
-        image: "grafana/loki:3.7.3",
+        image: "grafana/loki:3.7.11",
         ports: ["${LOKI_WEB_PORT}:3100"],
         volumes: ["./loki/loki-config.yaml:/etc/loki/loki-config.yaml"],
         command: ["-config.file=/etc/loki/loki-config.yaml"]

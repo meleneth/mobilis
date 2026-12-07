@@ -18,7 +18,7 @@ RSpec.describe Mobilis::Realized::Grafana do
 
   it "#compose" do
     expect(grafana_node.compose.clean_shrunk).to eq(
-      { image: "grafana/grafana:13.1.0",
+      { image: "grafana/grafana:13.3.2",
         ports: ["${GRAFANA_WEB_PORT}:3000"],
         environment: [
           "GF_PATHS_PROVISIONING=/etc/grafana/provisioning",

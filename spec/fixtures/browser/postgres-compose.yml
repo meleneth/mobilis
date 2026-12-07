@@ -1,7 +1,7 @@
 ---
 services:
   database:
-    image: postgres:18.3-trixie
+    image: postgres:19.0-trixie
     ports:
     - "${DATABASE_POSTGRES_PORT}:5432"
     environment:

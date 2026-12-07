@@ -28,7 +28,7 @@ RSpec.describe Mobilis::ServiceWriter::Rack do
       end
 
       dockerfile = DAST.parse_file("#{dir}/gameservice/Dockerfile")
-      expect(dockerfile.to_source).to include("FROM ruby:4.0.2-trixie")
+      expect(dockerfile.to_source).to include("FROM ruby:4.0.10-trixie")
       expect(dockerfile.stage(0).instructions.map(&:keyword)).to eq(%w[WORKDIR COPY COPY RUN COPY EXPOSE CMD])
       expect(JSON.parse(dockerfile.stage(0).instructions.last.to_source.sub(/\ACMD\s+/, ""))).to eq(["bundle", "exec", "rackup", "-o", "0.0.0.0", "-p", Mobilis::Realized::Rack::INTERNAL_PORT.to_s])
       expect(File.read("#{dir}/gameservice/Gemfile")).to include('gem "mel-mnbme", path: "../localgems/mel-mnbme", require: "mel/mnbme"')

@@ -44,7 +44,7 @@ diesl_parity:
     - bundle exec rspec spec/mobilis/browser/source_document_spec.rb spec/mobilis/browser/diesl_editor_spec.rb
 
 browser_workspace:
-  image: node:22-trixie
+  image: node:26.14.0-trixie
   stage: verify
   before_script:
     - apt-get update && apt-get install -y --no-install-recommends git
@@ -61,7 +61,7 @@ browser_workspace:
     - node --test /tmp/carbn/test/workspace-history.test.mjs
 
 docs:
-  image: node:24-trixie
+  image: node:26.14.0-trixie
   stage: test
   script:
     - npm ci

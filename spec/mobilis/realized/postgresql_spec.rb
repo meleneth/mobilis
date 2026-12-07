@@ -66,7 +66,7 @@ RSpec.describe Mobilis::Realized::PostgreSQL do
 
   it "#compose" do
     expected = {
-      image: "postgres:18.3-trixie",
+      image: "postgres:19.0-trixie",
       ports: [
         "${USERDB_POSTGRES_PORT}:5432"
       ],

@@ -41,7 +41,7 @@ RSpec.describe Mobilis::Realized::MySQL do
 
   it "#compose" do
     expected = {
-      image: "mysql:9.3.0",
+      image: "mysql:26.10.0.1",
       ports: [
         "${USERDB_MYSQL_PORT}:3306"
       ],

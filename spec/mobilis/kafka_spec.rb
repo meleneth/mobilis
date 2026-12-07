@@ -126,7 +126,7 @@ RSpec.describe "Kafka generation" do
     api = env.realized_node_by_name("trading")
     projection = env.realized_node_by_name("market")
     config = broker.compose.clean_shrunk
-    expect(config[:image]).to eq("apache/kafka:4.2.2")
+    expect(config[:image]).to eq("apache/kafka:4.4.0")
     expect(config[:environment]).to include("KAFKA_PROCESS_ROLES=broker,controller", "KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1",
                                             "KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1",
                                             "KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://events:9092,HOST://localhost:11000")

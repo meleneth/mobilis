@@ -18,7 +18,7 @@ RSpec.describe Mobilis::Realized::Pgadmin do
 
   it "configures pgAdmin and depends on PostgreSQL" do
     expect(pgadmin.compose.clean_shrunk).to eq(
-      image: "dpage/pgadmin4:9.16",
+      image: "dpage/pgadmin4:9.19.0",
       ports: ["${PGADMIN_WEB_PORT}:80"],
       environment: [
         "PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED=False",

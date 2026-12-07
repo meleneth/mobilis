@@ -124,7 +124,7 @@ mkdir -p "$DIST_DIR"
 rsync -a --delete "$STAGING_DIR/" "$DIST_DIR/"
 cp "$ROOT/playground/nginx.conf" "$DIST_DIR/nginx.conf"
 cat >"${DIST_DIR}/Dockerfile" <<'DOCKERFILE'
-FROM nginx:1.30.6-trixie
+FROM nginx:1.30.8-trixie
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY . /usr/share/nginx/html/
 EXPOSE 80

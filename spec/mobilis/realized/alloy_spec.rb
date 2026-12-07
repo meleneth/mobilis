@@ -15,7 +15,7 @@ RSpec.describe Mobilis::Realized::Alloy do
   it "#compose" do
     expect(alloy_node.compose.clean_shrunk).to eq(
       {
-        image: "grafana/alloy:latest",
+        image: "grafana/alloy:v1.22.0",
         volumes: [
           "./alloy/config.alloy:/etc/alloy/config.alloy",
           "/var/run/docker.sock:/var/run/docker.sock:ro"

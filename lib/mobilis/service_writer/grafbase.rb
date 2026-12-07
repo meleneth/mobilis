@@ -5,7 +5,7 @@ module Mobilis
     class Grafbase < Mobilis::Base::ServiceWriter
       def write
         File.write("Dockerfile", <<~DOCKER)
-          FROM node:22-bookworm-slim
+          FROM #{Mobilis::ContainerVersions::NODE}-slim
           RUN npm install --global grafbase@#{Mobilis::ContainerVersions::GRAFBASE_CLI}
           WORKDIR /app
           COPY . /app/

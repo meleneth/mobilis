@@ -1,6 +1,6 @@
 # Apache Kafka
 
-Mobilis generates [Apache Kafka 4.2.2](https://kafka.apache.org/community/downloads/) KRaft clusters for development. One broker is the default; set `brokers: 3` for three brokers and a three-voter controller quorum.
+Mobilis generates [Apache Kafka 4.4.0](https://kafka.apache.org/community/downloads/) KRaft clusters for development. One broker is the default; set `brokers: 3` for three brokers and a three-voter controller quorum.
 The generated Compose project owns the brokers, their persistent named volumes,
 topic provisioning script, and client source. Mobilis is not needed to run it.
 

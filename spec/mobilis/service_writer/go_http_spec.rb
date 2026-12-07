@@ -25,7 +25,7 @@ RSpec.describe Mobilis::ServiceWriter::GoHTTP do
           expect(dockerfile.stage(1).user.identity.source).to eq("65532:65532")
           expect(dockerfile.to_source).to include('CMD ["tiny-go"]', "CGO_ENABLED=0 go build", "EXPOSE 8200")
           expect(dockerfile.to_source).not_to include("apt-get upgrade")
-          expect(File.read("Dockerfile")).to include("FROM debian:trixie-slim", "apt-get install -y --no-install-recommends ca-certificates")
+          expect(dockerfile.to_source).to include("FROM debian:13.8-slim", "apt-get install -y --no-install-recommends ca-certificates")
           expect(File.read("Dockerfile")).not_to include("alpine", "apk")
           expect(File.read("internal/app/app_test.go")).to include("httptest.NewRecorder()", "Handler(Dependencies{})")
           expect(File.read("go.mod")).not_to include("testify", "gomock", "ginkgo", "gomega")

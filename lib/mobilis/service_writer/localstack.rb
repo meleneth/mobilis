@@ -4,6 +4,8 @@ module Mobilis
       def write
         write_main_tf
         File.write("README.md", <<~HERE)
+          Supply `LOCALSTACK_AUTH_TOKEN` to the LocalStack container through your Compose service environment or a Kubernetes Secret before startup.
+
           this isn't fully automated yet, sorry
           export TF_VAR_localstack_endpoint="http://localhost:11000"
           terraform plan

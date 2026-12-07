@@ -7,8 +7,8 @@ require "dast"
 module Mobilis
   module ServiceWriter
     class Airflow < Mobilis::Base::ServiceWriter
-      VERSION = "3.1.0"
-      PYTHON = "3.12"
+      VERSION = Mobilis::ContainerVersions::AIRFLOW_VERSION
+      PYTHON = Mobilis::ContainerVersions::AIRFLOW_PYTHON
 
       def write
         FileUtils.mkdir_p("dags")
@@ -20,11 +20,10 @@ module Mobilis
         package_paths = packages.map { |pkg| "/opt/airflow/local-packages/#{pkg.name}" }
         isolated = realized_node.config_node.isolated_packages?
         service_name = realized_node.name
-        image = "apache/airflow:#{VERSION}-python#{PYTHON}"
         constraint = "https://raw.githubusercontent.com/apache/airflow/constraints-#{VERSION}/constraints-#{PYTHON}.txt"
         requirement = "apache-airflow#{extras}==#{VERSION}"
         document = DAST.build do
-          from image do
+          from Mobilis::ContainerVersions::AIRFLOW do
             append_copy "packages", "/opt/airflow/local-packages", chown: "airflow:0"
             append_copy "#{service_name}/validate_dags.py", "/opt/airflow/validate_dags.py", chown: "airflow:0"
             if isolated

@@ -61,7 +61,7 @@ module Mobilis
           [tool.coverage.report]
           show_missing = true
         TOML
-        image = realized_node.cassandra ? "python:3.12-bookworm" : Mobilis::ContainerVersions::PYTHON
+        image = realized_node.cassandra ? "python:3.12.16-trixie" : Mobilis::ContainerVersions::PYTHON
         service_name = realized_node.name
         service_port = realized_node.exposed_port_no
         package_paths = local_packages.map { |package| "./packages/#{package.name}" }

@@ -18,7 +18,7 @@ RSpec.describe Mobilis::Realized::Prometheus do
 
   it "#compose" do
     expect(prometheus_node.compose.clean_shrunk).to eq(
-      { image: "prom/prometheus:v3.5.4",
+      { image: "prom/prometheus:v3.16.0",
         ports: [
           "${PROMETHEUS_WEB_PORT}:9090"
         ],
