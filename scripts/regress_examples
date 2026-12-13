@@ -74,11 +74,12 @@ class ExampleRegression
           cleanup << {success: false, error: "#{error.class}: #{error.message}"}
           log.puts cleanup.last[:error]
         end
-        begin
-          FileUtils.remove_entry_secure(workspace)
-          cleanup << {success: true, operation: "remove workspace"}
-        rescue StandardError => error
-          cleanup << {success: false, error: "#{error.class}: #{error.message}", workspace: workspace}
+        if cleanup.all? { |item| item[:success] } &&
+            environments.all? { |item| item.dig(:phases, :cleanup)&.all? { |step| step[:success] } }
+          cleanup.concat(dispose_workspace(env, workspace, log))
+        else
+          cleanup << {success: false, operation: "remove workspace", workspace: workspace,
+                      error: "Preserved workspace because resource cleanup was not confirmed"}
           log.puts cleanup.last[:error]
         end
       end
@@ -87,6 +88,43 @@ class ExampleRegression
      passed: generation.fetch(:success) && environments.size == @helpers.size && environments.all? { |item| item.fetch(:passed) } && cleanup.all? { |item| item.fetch(:success) },
      seconds: (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round(2),
      generation_log: "#{name}/generation.log", cleanup_log: "#{name}/cleanup.log"}
+  end
+
+  def dispose_workspace(env, workspace, log)
+    begin
+      FileUtils.remove_entry_secure(workspace)
+      return [{success: true, operation: "remove workspace"}]
+    rescue Errno::EPERM, Errno::EACCES => error
+      log.puts "Host workspace removal blocked: #{error.message}; trying container-owned cleanup"
+    end
+
+    # Only a private, host-owned regression directory may be mounted. A
+    # nonce also prevents deletion on a daemon that sees a different path.
+    path = File.realpath(workspace)
+    stat = File.lstat(workspace)
+    unless stat.directory? && !stat.symlink? && stat.uid == Process.uid &&
+        File.dirname(path) == File.realpath(Dir.tmpdir) &&
+        File.basename(path).start_with?("mobilis-regression-")
+      raise ArgumentError, "Unsafe regression workspace: #{workspace}"
+    end
+    marker = ".mobilis-dispose-#{SecureRandom.hex(16)}"
+    File.open(File.join(path, marker), File::WRONLY | File::CREAT | File::EXCL, 0o600) { |file| file.write(marker) }
+
+    command = ["docker", "run", "--rm", "--network", "none", "--read-only",
+      "--user", "0:0", "--cap-drop", "ALL", "--cap-add", "DAC_OVERRIDE",
+      "--cap-add", "FOWNER", "--security-opt", "no-new-privileges",
+      "--mount", "type=bind,source=#{path},target=/workspace,bind-propagation=rprivate",
+      "debian:trixie-slim", "sh", "-ec",
+      'test "$(cat "/workspace/$1")" = "$1"; find /workspace -xdev -depth -mindepth 1 -delete',
+      "cleanup", marker]
+    result = execute(env, command, path, log).merge(operation: "container-owned workspace cleanup")
+    return [result.merge(workspace: workspace)] unless result[:success]
+
+    FileUtils.remove_entry_secure(workspace)
+    [result, {success: true, operation: "remove workspace"}]
+  rescue StandardError => error
+    log.puts "#{error.class}: #{error.message}"
+    [{success: false, operation: "remove workspace", error: "#{error.class}: #{error.message}", workspace: workspace}]
   end
 
   def run_environment(env, workspace, project, helper, log_dir)
