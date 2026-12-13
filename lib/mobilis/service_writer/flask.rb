@@ -1,3 +1,5 @@
+require "dast"
+
 module Mobilis
   module ServiceWriter
     class Flask < Mobilis::Base::ServiceWriter
@@ -16,27 +18,23 @@ module Mobilis
       end
 
       def write_Dockerfile
-        File.write("Dockerfile", <<~HERE)
-          # Use the official Python image as a base
-          FROM #{Mobilis::ContainerVersions::PYTHON}
-
-          # Set the working directory inside the container
-          WORKDIR /app
-
-          # Copy the requirements file and install dependencies
-          COPY requirements.txt .
-          #{"COPY vendor /app/vendor\nRUN pip install --no-cache-dir /app/vendor/kafka_python-3.0.11-py3-none-any.whl /app/vendor/redis-7.2.0-py3-none-any.whl" if @realized_node.connected_nodes(Mobilis::Realized::Kafka).any?}
-          RUN pip install --no-cache-dir -r requirements.txt
-
-          # Copy the application code
-          COPY . .
-
-          # Expose port 5000 for the Flask app
-          EXPOSE 5000
-
-          # Set the command to run the application
-          CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
-        HERE
+        kafka = @realized_node.connected_nodes(Mobilis::Realized::Kafka).any?
+        document = DAST.build do
+          from Mobilis::ContainerVersions::PYTHON do
+            workdir "/app"
+            append_copy "requirements.txt", "."
+            if kafka
+              append_copy "vendor", "/app/vendor"
+              pip_install "/app/vendor/kafka_python-3.0.11-py3-none-any.whl",
+                          "/app/vendor/redis-7.2.0-py3-none-any.whl"
+            end
+            pip_install requirements: ["requirements.txt"]
+            append_copy ".", "."
+            expose 5000
+            cmd ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
+          end
+        end
+        File.binwrite("Dockerfile", document.to_source)
       end
 
       def write_requirements_txt
