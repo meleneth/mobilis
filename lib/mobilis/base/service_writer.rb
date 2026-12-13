@@ -1,4 +1,5 @@
 require "yaml"
+require "dast"
 
 module Mobilis
   module Base
@@ -28,11 +29,18 @@ module Mobilis
       def write_image_ownership
         return unless realized_node.compose_build_context
 
-        File.open("Dockerfile", "a") do |file|
-          file.puts "\nLABEL org.opencontainers.image.vendor=\"Mobilis\""
-          file.puts "LABEL mobilis.project=#{realized_node.meta_project_name.to_json}"
-          file.puts "LABEL mobilis.service=#{realized_node.name.to_json}"
+        original = DAST.parse_file("Dockerfile")
+        project_name = realized_node.meta_project_name.to_s
+        service_name = realized_node.name.to_s
+        final_stage = original.stages.size - 1
+        updated = original.edit do
+          stage(final_stage) do
+            label "org.opencontainers.image.vendor", "Mobilis"
+            label "mobilis.project", project_name
+            label "mobilis.service", service_name
+          end
         end
+        File.binwrite("Dockerfile", updated.to_source) unless original.to_source == updated.to_source
       end
 
       def ppx_fields(dsl)
