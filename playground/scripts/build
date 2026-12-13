@@ -68,6 +68,7 @@ if [[ "${COPY_LOCAL_RUBY_WASM:-0}" == "1" ]]; then
 fi
 ruby scripts/build_runtime_config.rb "${runtime_path}" public/runtime-config.json
 
+dast_path="$(BUNDLE_GEMFILE="${playground_dir}/Gemfile" bundle show dast)"
 haml_path="$(BUNDLE_GEMFILE="${playground_dir}/Gemfile" bundle show haml)"
 temple_path="$(BUNDLE_GEMFILE="${playground_dir}/Gemfile" bundle show temple)"
 thor_path="$(BUNDLE_GEMFILE="${playground_dir}/Gemfile" bundle show thor)"
@@ -84,6 +85,7 @@ if [[ ! -f "${diesl_lib}/diesl.rb" || ! -f "${carbn_lib}/carbn.rb" ]]; then
   echo "Diesl and Carbn source paths required: set DIESL_LIB_DIR and CARBN_LIB_DIR" >&2
   exit 1
 fi
+cp -R "${dast_path}/lib/." "${staging_dir}/src/lib/"
 cp -R "${diesl_lib}/." "${staging_dir}/src/lib/"
 cp -R "${carbn_lib}/." "${staging_dir}/src/lib/"
 # Serialize the *actual* Diesl workspace block as a browser ESM module.
@@ -109,7 +111,7 @@ ruby scripts/build_application.rb "${staging_dir}" public
 ruby -rjson -e '
   manifest = JSON.parse(File.read(ARGV.fetch(0)))
   paths = manifest.fetch("filesystem").fetch("files").map { |entry| entry.fetch("path") }
-  %w[src/lib/diesl.rb src/lib/carbn.rb src/lib/mobilis/browser/diesl_editor.rb].each do |path|
+  %w[src/lib/dast.rb src/lib/diesl.rb src/lib/carbn.rb src/lib/mobilis/browser/diesl_editor.rb].each do |path|
     abort "Browser application is missing required library: #{path}" unless paths.include?(path)
   end
 ' public/mobilis-app-manifest.json

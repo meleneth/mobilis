@@ -1,4 +1,11 @@
 GIT
+  remote: https://github.com/meleneth/dast.git
+  revision: b272c23a854d6a072241397810582f14e25f8af1
+  ref: b272c23a854d6a072241397810582f14e25f8af1
+  specs:
+    dast (0.1.0)
+
+GIT
   remote: https://github.com/meleneth/diesl.git
   revision: 0d19a36744e8615aa61f633a415d5735c12888fc
   ref: 0d19a36744e8615aa61f633a415d5735c12888fc
@@ -12,6 +19,7 @@ PATH
     mobilis (0.0.core)
       activesupport
       awesome_print
+      dast (~> 0.1.0)
       git
       optimist
       pastel
@@ -325,6 +333,7 @@ PLATFORMS
 
 DEPENDENCIES
   awesome_print (~> 1.9)
+  dast!
   debug (>= 1.10.0)
   diesl!
   factory_bot (~> 6.5.1)

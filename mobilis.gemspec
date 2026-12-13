@@ -10,7 +10,7 @@ Gem::Specification.new do |spec|
 
   spec.summary = "Generate and scaffold multiple projects and a docker compose file"
   spec.homepage = "https://github.com/meleneth/mobilis"
-  spec.required_ruby_version = ">= 3.0.0"
+  spec.required_ruby_version = ">= 3.1.0"
   spec.licenses = ["MIT"]
   # spec.metadata["allowed_push_host"] = "TODO: Set to your gem server 'https://example.com'"
 
@@ -33,6 +33,7 @@ Gem::Specification.new do |spec|
   # Uncomment to register a new dependency of your gem
   spec.add_dependency "activesupport"
   spec.add_dependency "awesome_print"
+  spec.add_dependency "dast", "~> 0.1.0"
   spec.add_dependency "git"
   spec.add_dependency "optimist"
   spec.add_dependency "pastel"

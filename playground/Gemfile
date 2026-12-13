@@ -1,3 +1,5 @@
 source "https://rubygems.org"
 
 gem "haml", "6.4.0"
+
+gem "dast", git: "https://github.com/meleneth/dast.git", ref: "b272c23a854d6a072241397810582f14e25f8af1"

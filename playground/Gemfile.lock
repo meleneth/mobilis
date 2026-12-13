@@ -1,3 +1,10 @@
+GIT
+  remote: https://github.com/meleneth/dast.git
+  revision: b272c23a854d6a072241397810582f14e25f8af1
+  ref: b272c23a854d6a072241397810582f14e25f8af1
+  specs:
+    dast (0.1.0)
+
 GEM
   remote: https://rubygems.org/
   specs:
@@ -22,6 +29,7 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
+  dast!
   haml (= 6.4.0)
 
 CHECKSUMS

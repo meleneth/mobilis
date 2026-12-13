@@ -32,3 +32,5 @@ gem "foreman", "~> 0.90.0"
 
 # Migration gate: source-backed editing for the browser playground.
 gem "diesl", git: "https://github.com/meleneth/diesl.git", ref: "0d19a36744e8615aa61f633a415d5735c12888fc", group: [:development, :test, :playground]
+
+gem "dast", git: "https://github.com/meleneth/dast.git", ref: "b272c23a854d6a072241397810582f14e25f8af1"
