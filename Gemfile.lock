@@ -1,4 +1,11 @@
 GIT
+  remote: https://github.com/meleneth/cast.git
+  revision: 19f56fa01354c67c1c1c02a0af3b056423ea6b92
+  ref: 19f56fa01354c67c1c1c02a0af3b056423ea6b92
+  specs:
+    cmake-ast (0.1.0)
+
+GIT
   remote: https://github.com/meleneth/dast.git
   revision: b272c23a854d6a072241397810582f14e25f8af1
   ref: b272c23a854d6a072241397810582f14e25f8af1
@@ -12,6 +19,17 @@ GIT
   specs:
     diesl (0.1.0)
       prism (>= 1.0)
+
+GIT
+  remote: https://github.com/meleneth/feral.git
+  revision: 8cd940d6838118962455904e3f5031f9eba33003
+  ref: 8cd940d6838118962455904e3f5031f9eba33003
+  specs:
+    feral (0.1.0)
+      cmake-ast (~> 0.1.0)
+      dast (~> 0.1.0)
+      tomlrb (~> 2.0)
+      tty-prompt (~> 0.23)
 
 PATH
   remote: .
@@ -298,6 +316,7 @@ GEM
     thor (1.5.0)
     tilt (2.9.0)
     tsort (0.2.0)
+    tomlrb (2.0.4)
     tty-color (0.6.0)
     tty-cursor (0.7.1)
     tty-prompt (0.23.1)
@@ -333,10 +352,12 @@ PLATFORMS
 
 DEPENDENCIES
   awesome_print (~> 1.9)
+  cmake-ast!
   dast!
   debug (>= 1.10.0)
   diesl!
   factory_bot (~> 6.5.1)
+  feral!
   foreman (~> 0.90.0)
   git (~> 3.0.0)
   haml (~> 6.4)

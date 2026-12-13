@@ -34,3 +34,7 @@ gem "foreman", "~> 0.90.0"
 gem "diesl", git: "https://github.com/meleneth/diesl.git", ref: "0d19a36744e8615aa61f633a415d5735c12888fc", group: [:development, :test, :playground]
 
 gem "dast", git: "https://github.com/meleneth/dast.git", ref: "b272c23a854d6a072241397810582f14e25f8af1"
+
+# Native C++ example generation; browser packaging is separate.
+gem "cmake-ast", git: "https://github.com/meleneth/cast.git", ref: "19f56fa01354c67c1c1c02a0af3b056423ea6b92"
+gem "feral", git: "https://github.com/meleneth/feral.git", ref: "8cd940d6838118962455904e3f5031f9eba33003", require: false
