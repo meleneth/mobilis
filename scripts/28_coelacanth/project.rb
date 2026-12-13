@@ -2,7 +2,6 @@
 
 require "feral/cpp_project"
 require "feral/sml"
-require_relative "machines"
 
 module CoelacanthProject
   SOURCES = %w[
@@ -36,7 +35,4 @@ module CoelacanthProject
     end
   end
 
-  def self.from_directory(root = __dir__)
-    build(SOURCES.to_h { |path| [path, File.binread(File.join(root, path))] })
-  end
 end
