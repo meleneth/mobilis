@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "dast"
 
 module Mobilis
   module ServiceWriter
@@ -34,18 +35,26 @@ module Mobilis
           #{dependencies.map { |name, version| "\t#{name} #{version}" }.join("\n")}
           )
         GO
-        File.write("Dockerfile", <<~DOCKER)
-          FROM #{Mobilis::ContainerVersions::GOLANG} AS build
-          WORKDIR /src
-          COPY . .
-          RUN go mod tidy && CGO_ENABLED=0 go build -trimpath -o /service ./cmd/#{realized_node.name}
-          FROM #{Mobilis::ContainerVersions::DEBIAN}
-          RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
-          COPY --from=build /service /usr/local/bin/#{realized_node.name}
-          USER 65532:65532
-          EXPOSE #{realized_node.exposed_port_no}
-          CMD ["#{realized_node.name}"]
-        DOCKER
+        service_name = realized_node.name
+        service_port = realized_node.exposed_port_no
+        document = DAST.build do
+          from Mobilis::ContainerVersions::GOLANG, as: "build" do
+            workdir "/src"
+            append_copy ".", "."
+            append_run(multiline: false) do
+              command "go mod tidy"
+              command "CGO_ENABLED=0 go build -trimpath -o /service ./cmd/#{service_name}"
+            end
+          end
+          from Mobilis::ContainerVersions::DEBIAN do
+            apt_install %w[ca-certificates], upgrade: false
+            append_copy "/service", "/usr/local/bin/#{service_name}", from: "build"
+            user "65532:65532"
+            expose service_port
+            cmd [service_name]
+          end
+        end
+        File.binwrite("Dockerfile", document.to_source)
         write_main
         write_app
         write_pubsub if realized_node.pubsub

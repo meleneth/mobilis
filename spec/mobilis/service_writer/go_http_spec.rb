@@ -17,7 +17,14 @@ RSpec.describe Mobilis::ServiceWriter::GoHTTP do
         Dir.chdir(dir) do
           described_class.new(nil, env, node).write
           expect(File.read("go.mod")).to include("module mobilis.local/tiny-go", "go 1.25.0")
-          expect(File.read("Dockerfile")).to include('CMD ["tiny-go"]', "CGO_ENABLED=0 go build", "EXPOSE 8200")
+          dockerfile = DAST.parse_file("Dockerfile")
+          expect(dockerfile.stages.size).to eq(2)
+          expect(dockerfile.stage("build").instructions.map(&:keyword)).to eq(%w[WORKDIR COPY RUN])
+          expect(dockerfile.stage(1).instructions.map(&:keyword)).to eq(%w[RUN COPY USER EXPOSE CMD])
+          expect(dockerfile.stage_graph.dependencies(1)).to eq([0])
+          expect(dockerfile.stage(1).user.identity.source).to eq("65532:65532")
+          expect(dockerfile.to_source).to include('CMD ["tiny-go"]', "CGO_ENABLED=0 go build", "EXPOSE 8200")
+          expect(dockerfile.to_source).not_to include("apt-get upgrade")
           expect(File.read("Dockerfile")).to include("FROM debian:trixie-slim", "apt-get install -y --no-install-recommends ca-certificates")
           expect(File.read("Dockerfile")).not_to include("alpine", "apk")
           expect(File.read("internal/app/app_test.go")).to include("httptest.NewRecorder()", "Handler(Dependencies{})")
