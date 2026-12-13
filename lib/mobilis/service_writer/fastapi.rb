@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "dast"
 
 module Mobilis
   module ServiceWriter
@@ -60,16 +61,28 @@ module Mobilis
           [tool.coverage.report]
           show_missing = true
         TOML
-        File.write("Dockerfile", <<~DOCKER)
-          FROM #{realized_node.cassandra ? "python:3.12-bookworm" : Mobilis::ContainerVersions::PYTHON}
-          WORKDIR /app
-          #{local_packages.empty? ? "COPY . ." : "COPY packages /app/packages\nCOPY #{realized_node.name} /app"}
-          #{wheel_names.any? && !local_packages.empty? ? "COPY #{realized_node.name}/vendor /app/vendor" : ""}
-          #{wheel_names.any? ? "RUN pip install --no-cache-dir #{wheel_names.map { |wheel| "/app/vendor/#{wheel}" }.join(" ")}" : ""}
-          RUN pip install --no-cache-dir #{local_packages.map { |package| "./packages/#{package.name} " }.join}.
-          EXPOSE #{realized_node.exposed_port_no}
-          CMD ["#{realized_node.name}"]
-        DOCKER
+        image = realized_node.cassandra ? "python:3.12-bookworm" : Mobilis::ContainerVersions::PYTHON
+        service_name = realized_node.name
+        service_port = realized_node.exposed_port_no
+        package_paths = local_packages.map { |package| "./packages/#{package.name}" }
+        wheel_paths = wheel_names.map { |wheel| "/app/vendor/#{wheel}" }
+        dockerfile = DAST.build do
+          from image do
+            workdir "/app"
+            if package_paths.empty?
+              append_copy ".", "."
+            else
+              append_copy "packages", "/app/packages"
+              append_copy service_name, "/app"
+              append_copy "#{service_name}/vendor", "/app/vendor" unless wheel_paths.empty?
+            end
+            pip_install(*wheel_paths) unless wheel_paths.empty?
+            pip_install(*package_paths, ".")
+            expose service_port
+            cmd [service_name]
+          end
+        end
+        File.binwrite("Dockerfile", dockerfile.to_source)
         File.write("#{@package_dir}/cli.py", <<~PYTHON)
           import os
           import uvicorn
