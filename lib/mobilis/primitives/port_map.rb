@@ -1,26 +1,28 @@
 module Mobilis
   module Primitives
     class PortMap
-      attr_reader :internal_port_no, :external_port_no, :memo
+      attr_reader :internal_port_no, :external_port_no, :memo, :protocol
 
       include Mobilis::PrettyPrint::PrettyPrintable
 
-      def initialize(external_port_no, internal_port_no, memo = "Unknown port mapping")
+      def initialize(external_port_no, internal_port_no, memo = "Unknown port mapping", protocol: "tcp")
         @external_port_no = external_port_no
         @internal_port_no = internal_port_no
+        raise ArgumentError, "invalid port protocol" unless %w[tcp udp].include?(protocol)
+        @protocol = protocol
         @memo = memo
       end
 
       def as_key
-        "#{external_port_no}:#{internal_port_no}"
+        "#{external_port_no}:#{value}"
       end
 
       def key
-        external_port_no
+        protocol == "tcp" ? external_port_no : "#{external_port_no}/udp"
       end
 
       def value
-        internal_port_no
+        protocol == "tcp" ? internal_port_no : "#{internal_port_no}/udp"
       end
 
       def to_compose

@@ -18,7 +18,7 @@ module Mobilis
         merged = Hash.new
         @base&.data&.each { |item| merged[item.key] = item.value }
         @data.each { |item| merged[item.key] = item.value }
-        merged.sort.map { |name, value| "#{name}:#{value}" }
+        merged.sort_by { |name, _| name.to_s }.map { |name, value| "#{name.to_s.delete_suffix("/udp")}:#{value}" }
       end
 
       def to_json(*_args)

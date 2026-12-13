@@ -212,6 +212,14 @@ module Mobilis
         add_http_service(Mobilis::Node::GoHTTP, name, port, publish_port: publish_port, &block)
       end
 
+      def cpp_udp(name, **options, &block)
+        node = Mobilis::Node::CppUDP.new(name, **options)
+        system << node
+        @named[name] = node
+        block&.call(node)
+        node
+      end
+
       def cpp_http(name, port: 12333, publish_port: true, &block)
         add_http_service(Mobilis::Node::CppHTTP, name, port, publish_port: publish_port, &block)
       end

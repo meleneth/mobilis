@@ -18,6 +18,7 @@ module Mobilis
         "Mobilis::Node::Envoy" => ["Envoy", :gateway],
         "Mobilis::Node::FastAPI" => ["FastAPI", :application],
         "Mobilis::Node::Flask" => ["Flask", :application],
+        "Mobilis::Node::CppUDP" => ["C++ UDP", :application],
         "Mobilis::Node::CppHTTP" => ["C++ HTTP", :application],
         "Mobilis::Node::GoHTTP" => ["Go HTTP", :application],
         "Mobilis::Node::GoAws" => ["GoAWS", :application],

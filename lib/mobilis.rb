@@ -172,3 +172,7 @@ require "mobilis/service_writer/envoy"
 require "mobilis/node/cpp_http"
 require "mobilis/realized/cpp_http"
 require "mobilis/service_writer/cpp_http"
+
+require "mobilis/node/cpp_udp"
+require "mobilis/realized/cpp_udp"
+require "mobilis/service_writer/cpp_udp"
