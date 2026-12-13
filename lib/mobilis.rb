@@ -168,3 +168,7 @@ require "mobilis/realized/envoy"
 require "mobilis/service_writer/fastapi"
 require "mobilis/service_writer/go_http"
 require "mobilis/service_writer/envoy"
+
+require "mobilis/node/cpp_http"
+require "mobilis/realized/cpp_http"
+require "mobilis/service_writer/cpp_http"
