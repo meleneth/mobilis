@@ -27,7 +27,10 @@ RSpec.describe Mobilis::ServiceWriter::Rack do
         writer.write
       end
 
-      expect(File.read("#{dir}/gameservice/Dockerfile")).to include("FROM ruby:4.0.2-trixie")
+      dockerfile = DAST.parse_file("#{dir}/gameservice/Dockerfile")
+      expect(dockerfile.to_source).to include("FROM ruby:4.0.2-trixie")
+      expect(dockerfile.stage(0).instructions.map(&:keyword)).to eq(%w[WORKDIR COPY COPY RUN COPY EXPOSE CMD])
+      expect(JSON.parse(dockerfile.stage(0).instructions.last.to_source.sub(/\ACMD\s+/, ""))).to eq(["bundle", "exec", "rackup", "-o", "0.0.0.0", "-p", Mobilis::Realized::Rack::INTERNAL_PORT.to_s])
       expect(File.read("#{dir}/gameservice/Gemfile")).to include('gem "mel-mnbme", path: "../localgems/mel-mnbme", require: "mel/mnbme"')
       expect(File.read("#{dir}/gameservice/Gemfile")).to include('gem "puma", "~> 7.1"')
       expect(File).to exist("#{dir}/localgems/mel-mnbme/lib/mel/mnbme.rb")
@@ -47,7 +50,8 @@ RSpec.describe Mobilis::ServiceWriter::Rack do
 
       expect(File.read("#{dir}/gameservice/Gemfile")).to include('gem "opentelemetry-exporter-otlp"')
       expect(File.read("#{dir}/gameservice/config/otel.rb")).to include("OpenTelemetry::Exporter::OTLP::Exporter")
-      expect(File.read("#{dir}/gameservice/Dockerfile")).to include("-r./config/otel")
+      dockerfile = DAST.parse_file("#{dir}/gameservice/Dockerfile")
+      expect(JSON.parse(dockerfile.stage(0).instructions.last.to_source.sub(/\ACMD\s+/, ""))).to eq(["bundle", "exec", "ruby", "-r./config/otel", "-S", "rackup", "-o", "0.0.0.0", "-p", Mobilis::Realized::Rack::INTERNAL_PORT.to_s])
     end
   end
 

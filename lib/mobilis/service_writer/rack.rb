@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "dast"
 
 module Mobilis
   module ServiceWriter
@@ -96,26 +97,25 @@ module Mobilis
       end
 
       def write_dockerfile
-        gem_copies = local_gems.map(&:root_path).uniq.map { |path| "COPY #{path} /#{path}" }
-        File.write("Dockerfile", <<~DOCKERFILE)
-          FROM #{Mobilis::ContainerVersions::RUBY}
+        gem_paths = local_gems.map(&:root_path).uniq
+        service_name = realized_node.name
+        port = Mobilis::Realized::Rack::INTERNAL_PORT
+        argv = ["bundle", "exec"]
+        argv.concat(["ruby", "-r./config/otel", "-S"]) if realized_node.otel_enabled?
+        argv.concat(["rackup", "-o", "0.0.0.0", "-p", port.to_s])
 
-          WORKDIR /app
-          #{gem_copies.join("\n")}
-          COPY #{realized_node.name}/Gemfile /app/Gemfile
-          RUN bundle install
-          COPY #{realized_node.name}/ /app
-
-          EXPOSE #{Mobilis::Realized::Rack::INTERNAL_PORT}
-          CMD ["bundle", "exec", "ruby", "-r./config/otel", "-S", "rackup", "-o", "0.0.0.0", "-p", "#{Mobilis::Realized::Rack::INTERNAL_PORT}"]
-        DOCKERFILE
-        return if realized_node.otel_enabled?
-
-        Mobilis::FileLines.edit("Dockerfile") do
-          replace_line(/^CMD /) do
-            %(CMD ["bundle", "exec", "rackup", "-o", "0.0.0.0", "-p", "#{Mobilis::Realized::Rack::INTERNAL_PORT}"])
+        document = DAST.build do
+          from Mobilis::ContainerVersions::RUBY do
+            workdir "/app"
+            gem_paths.each { |path| append_copy path, "/#{path}" }
+            append_copy "#{service_name}/Gemfile", "/app/Gemfile"
+            append_run "bundle install"
+            append_copy "#{service_name}/", "/app"
+            expose port
+            cmd argv
           end
         end
+        File.binwrite("Dockerfile", document.to_source)
       end
 
       def gem_models
