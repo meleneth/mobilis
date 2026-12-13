@@ -3,6 +3,7 @@
 
 require "fileutils"
 require "json"
+require "optparse"
 require "rbconfig"
 require "securerandom"
 require "tmpdir"
@@ -10,9 +11,14 @@ require "time"
 
 class ExampleRegression
   HELPERS = %w[dc_test dc_dev dc_prod].freeze
+  MODES = { "generation" => [], "intense" => %w[dc_dev], "torture" => %w[dc_dev dc_test dc_prod] }.freeze
   attr_reader :results, :report_dir
 
-  def initialize(root:, output:, examples: nil)
+  def initialize(root:, output:, examples: nil, mode: "generation", health_timeout: 300)
+    @helpers = MODES.fetch(mode)
+    @mode = mode
+    @health_timeout = Integer(health_timeout)
+    raise ArgumentError, "health timeout must be positive" unless @health_timeout.positive?
     @root = File.expand_path(root)
     @examples = examples || Dir.glob(File.join(@root, "scripts", "[0-9][0-9]_*.rb")).sort
     raise ArgumentError, "No numbered examples found" if @examples.empty?
@@ -48,12 +54,18 @@ class ExampleRegression
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     generation = nil
     cleanup = []
+    environments = []
     begin
       File.open(File.join(log_dir, "generation.log"), "wb") do |log|
         generation = execute(env, [RbConfig.ruby, "-rbundler/setup", "-I", File.join(@root, "lib"), File.expand_path(example)], workspace, log)
       end
+      if generation.fetch(:success)
+        @helpers.each do |helper|
+          environments << run_environment(env, workspace, project, helper, log_dir)
+        end
+      end
     rescue StandardError => error
-      generation = {success: false, error: "#{error.class}: #{error.message}"}
+      generation ||= {success: false, error: "#{error.class}: #{error.message}"}
     ensure
       File.open(File.join(log_dir, "cleanup.log"), "wb") do |log|
         begin
@@ -71,10 +83,48 @@ class ExampleRegression
         end
       end
     end
-    {example: name, project: project, generation: generation, cleanup: cleanup,
-     passed: generation.fetch(:success) && cleanup.all? { |item| item.fetch(:success) },
+    {example: name, project: project, generation: generation, environments: environments, cleanup: cleanup,
+     passed: generation.fetch(:success) && environments.size == @helpers.size && environments.all? { |item| item.fetch(:passed) } && cleanup.all? { |item| item.fetch(:success) },
      seconds: (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round(2),
      generation_log: "#{name}/generation.log", cleanup_log: "#{name}/cleanup.log"}
+  end
+
+  def run_environment(env, workspace, project, helper, log_dir)
+    generated = File.join(workspace, "generate")
+    # Use a separate project for each environment; never reuse test generation
+    # containers or volumes, or those from another environment.
+    identity = "#{project}-#{helper.delete_prefix('dc_')}"
+    env = env.merge("COMPOSE_PROJECT_NAME" => identity)
+    phases = {}
+    log_name = "#{helper}.log"
+    File.open(File.join(log_dir, log_name), "wb") do |log|
+      begin
+        unless File.file?(File.join(generated, helper))
+          raise "Missing generated helper: #{helper}"
+        end
+        prefix = ["bash", "./#{helper}"]
+        phases[:build] = execute(env, prefix + ["build"], generated, log)
+        if phases[:build][:success]
+          phases[:up] = execute(env, prefix + ["up", "-d", "--wait", "--wait-timeout", @health_timeout.to_s], generated, log)
+        end
+      rescue StandardError => error
+        phases[:error] = {success: false, error: "#{error.class}: #{error.message}"}
+        log.puts phases[:error][:error]
+      ensure
+        if File.file?(File.join(generated, helper))
+          prefix = ["bash", "./#{helper}"]
+          phases[:ps] = execute(env, prefix + ["ps", "--all"], generated, log)
+          phases[:logs] = execute(env, prefix + ["logs", "--no-color", "--timestamps"], generated, log)
+          phases[:down] = execute(env, prefix + ["down", "--volumes", "--remove-orphans"], generated, log)
+        end
+        phases[:cleanup] = cleanup_project(env, workspace, identity, log, helpers: [])
+      end
+    end
+    passed = %i[build up down].all? { |phase| phases.dig(phase, :success) } &&
+      !phases.key?(:error) && phases.fetch(:cleanup).all? { |item| item[:success] }
+    {environment: helper.delete_prefix("dc_"), project: identity, passed: passed, phases: phases, log: log_name}
+  rescue StandardError => error
+    {environment: helper.delete_prefix("dc_"), project: identity, passed: false, error: "#{error.class}: #{error.message}", phases: phases, log: log_name}
   end
 
   def execute(env, argv, directory, log)
@@ -89,11 +139,11 @@ class ExampleRegression
     {success: false, error: error.message, command: argv}
   end
 
-  def cleanup_project(env, workspace, project, log)
+  def cleanup_project(env, workspace, project, log, helpers: HELPERS)
     generated = File.join(workspace, "generate")
     results = []
     if File.directory?(generated)
-      HELPERS.each do |helper|
+      helpers.each do |helper|
         next unless File.file?(File.join(generated, helper))
         results << execute(env, ["bash", "./#{helper}", "down", "--volumes", "--remove-orphans"], generated, log)
       end
@@ -128,21 +178,32 @@ class ExampleRegression
 
   def write_report
     passed = results.count { |result| result.fetch(:passed) }
-    summary = {total: @examples.size, completed: results.size, passed: passed,
+    summary = {mode: @mode, health_timeout: @health_timeout, total: @examples.size, completed: results.size, passed: passed,
                failed: results.size - passed, pending: @examples.size - results.size, examples: results}
     File.write(File.join(report_dir, "summary.json"), JSON.pretty_generate(summary) + "\n")
-    lines = ["Mobilis example regression", "Total: #{summary[:total]}  Passed: #{passed}  Failed: #{summary[:failed]}  Pending: #{summary[:pending]}", ""]
+    lines = ["Mobilis example regression (#{@mode}, health timeout #{@health_timeout}s)", "Total: #{summary[:total]}  Passed: #{passed}  Failed: #{summary[:failed]}  Pending: #{summary[:pending]}", ""]
     results.each do |result|
       lines << "#{result[:passed] ? 'PASS' : 'FAIL'} #{result[:example]} (#{result[:seconds]}s) generation=#{result[:generation][:success]} cleanup=#{result[:cleanup].all? { |item| item[:success] }}"
       lines << "  #{result[:generation_log]} | #{result[:cleanup_log]}"
+      result.fetch(:environments).each do |environment|
+        lines << "  #{environment[:passed] ? 'PASS' : 'FAIL'} #{environment[:environment]}: #{result[:example]}/#{environment[:log]}"
+      end
     end
     File.write(File.join(report_dir, "summary.txt"), lines.join("\n") + "\n")
   end
 end
 
 if $PROGRAM_NAME == __FILE__
-  abort "Usage: scripts/regress_examples [REPORT_DIRECTORY]" if ARGV.size > 1
+  options = {mode: "generation", health_timeout: 300}
+  parser = OptionParser.new do |opts|
+    opts.banner = "Usage: scripts/regress_examples [--intense | --torture] [--health-timeout SECONDS] [REPORT_DIRECTORY]"
+    opts.on("--intense", "Build and start development") { options[:mode] = "intense" }
+    opts.on("--torture", "Build and start development, test and production") { options[:mode] = "torture" }
+    opts.on("--health-timeout SECONDS", Integer, "Compose readiness deadline (default: 300)") { |value| options[:health_timeout] = value }
+  end
+  parser.parse!
+  abort parser.to_s if ARGV.size > 1
   root = File.expand_path("..", __dir__)
   output = ARGV.first || File.join(root, "tmp", "example-regression")
-  exit(ExampleRegression.new(root: root, output: output).call ? 0 : 1)
+  exit(ExampleRegression.new(root: root, output: output, **options).call ? 0 : 1)
 end
