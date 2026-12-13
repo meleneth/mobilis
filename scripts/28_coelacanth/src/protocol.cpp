@@ -36,6 +36,8 @@ std::string encode(const Message& message) {
         else if constexpr (std::is_same_v<T, ReadinessQuery>) return std::string(prefix) + "STATUS";
         else if constexpr (std::is_same_v<T, Ready>) return std::string(prefix) + "READY";
         else if constexpr (std::is_same_v<T, NotReady>) return std::string(prefix) + "NOT_READY";
+        else if constexpr (std::is_same_v<T, Tick>) return std::string(prefix) + "TICK";
+        else if constexpr (std::is_same_v<T, TickAcknowledged>) return std::string(prefix) + "TICK_ACK";
     }, message);
 }
 
@@ -45,6 +47,8 @@ std::optional<Message> decode(std::string_view bytes) {
     if (bytes == "STATUS") return ReadinessQuery{};
     if (bytes == "READY") return Ready{};
     if (bytes == "NOT_READY") return NotReady{};
+    if (bytes == "TICK") return Tick{};
+    if (bytes == "TICK_ACK") return TickAcknowledged{};
     const auto separator = bytes.find(' ');
     if (separator == std::string_view::npos) return std::nullopt;
     const auto command = bytes.substr(0, separator);

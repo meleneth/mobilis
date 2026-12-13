@@ -17,9 +17,12 @@ struct ReadinessQuery { bool operator==(const ReadinessQuery&) const = default; 
 struct Ready { bool operator==(const Ready&) const = default; };
 struct NotReady { bool operator==(const NotReady&) const = default; };
 
+struct Tick { bool operator==(const Tick&) const = default; };
+struct TickAcknowledged { bool operator==(const TickAcknowledged&) const = default; };
+
 using Message = std::variant<RegisterWorld, RegisterRoom, Registered, Login,
                              Admitted, Heartbeat, Acknowledged, ReadinessQuery,
-                             Ready, NotReady>;
+                             Ready, NotReady, Tick, TickAcknowledged>;
 
 // Local timer event, deliberately not representable on the network.
 struct SessionExpired {};

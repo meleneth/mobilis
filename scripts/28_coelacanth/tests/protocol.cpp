@@ -9,7 +9,7 @@ TEST_CASE("every wire message round trips as its original type") {
     const std::vector<Message> messages{
         RegisterWorld{"USWest2"}, RegisterRoom{"The_Brick_Road"},
         Registered{"USWest2"}, Login{"MelX"}, Admitted{"MelX"},
-        Heartbeat{"zYz"}, Acknowledged{"zYz"}, ReadinessQuery{}, Ready{}, NotReady{}
+        Heartbeat{"zYz"}, Acknowledged{"zYz"}, ReadinessQuery{}, Ready{}, NotReady{}, Tick{}, TickAcknowledged{}
     };
     for (const auto& message : messages) {
         const auto decoded = decode(encode(message));

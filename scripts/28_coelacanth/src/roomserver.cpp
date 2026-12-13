@@ -28,6 +28,7 @@ int main() {
         std::map<std::string, Session> sessions;
         auto last_confirmation = Clock::now();
         auto next_registration = last_confirmation;
+        unsigned long long ticks = 0;
         while (running()) {
             const auto now = Clock::now();
             if (now - last_confirmation >= 5s)
@@ -59,6 +60,12 @@ int main() {
                 continue;
             }
             if (!registered) continue;
+            if (std::holds_alternative<Tick>(message)) {
+                ++ticks;
+                std::cout << "room tick " << ticks << std::endl;
+                send_message(socket, peer, TickAcknowledged{});
+                continue;
+            }
             if (const auto* login = std::get_if<Login>(&message)) {
                 auto it = sessions.find(login->username);
                 if (it == sessions.end()) {
