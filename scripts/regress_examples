@@ -1,0 +1,148 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "fileutils"
+require "json"
+require "rbconfig"
+require "securerandom"
+require "tmpdir"
+require "time"
+
+class ExampleRegression
+  HELPERS = %w[dc_test dc_dev dc_prod].freeze
+  attr_reader :results, :report_dir
+
+  def initialize(root:, output:, examples: nil)
+    @root = File.expand_path(root)
+    @examples = examples || Dir.glob(File.join(@root, "scripts", "[0-9][0-9]_*.rb")).sort
+    raise ArgumentError, "No numbered examples found" if @examples.empty?
+    @run_id = "#{Time.now.utc.strftime('%Y%m%d-%H%M%S')}-#{SecureRandom.hex(4)}"
+    @report_dir = File.join(File.expand_path(output), @run_id)
+    FileUtils.mkdir_p(@report_dir)
+    @results = []
+  end
+
+  def call
+    write_report
+    @examples.each_with_index do |example, index|
+      name = File.basename(example, ".rb")
+      puts "[#{index + 1}/#{@examples.size}] #{name}"
+      results << run_example(example, index)
+      write_report
+      puts "  #{results.last.fetch(:passed) ? 'PASS' : 'FAIL'} (#{results.last.fetch(:seconds)}s)"
+    end
+    puts File.read(File.join(report_dir, "summary.txt"))
+    puts "Reports: #{report_dir}"
+    results.all? { |result| result.fetch(:passed) }
+  end
+
+  private
+
+  def run_example(example, index)
+    name = File.basename(example, ".rb")
+    log_dir = File.join(report_dir, name)
+    FileUtils.mkdir_p(log_dir)
+    workspace = Dir.mktmpdir("mobilis-regression-")
+    project = "mobilis-regression-#{@run_id}-#{index + 1}"
+    env = {"BUNDLE_GEMFILE" => File.join(@root, "Gemfile"), "COMPOSE_PROJECT_NAME" => project}
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    generation = nil
+    cleanup = []
+    begin
+      File.open(File.join(log_dir, "generation.log"), "wb") do |log|
+        generation = execute(env, [RbConfig.ruby, "-rbundler/setup", "-I", File.join(@root, "lib"), File.expand_path(example)], workspace, log)
+      end
+    rescue StandardError => error
+      generation = {success: false, error: "#{error.class}: #{error.message}"}
+    ensure
+      File.open(File.join(log_dir, "cleanup.log"), "wb") do |log|
+        begin
+          cleanup = cleanup_project(env, workspace, project, log)
+        rescue StandardError => error
+          cleanup << {success: false, error: "#{error.class}: #{error.message}"}
+          log.puts cleanup.last[:error]
+        end
+        begin
+          FileUtils.remove_entry_secure(workspace)
+          cleanup << {success: true, operation: "remove workspace"}
+        rescue StandardError => error
+          cleanup << {success: false, error: "#{error.class}: #{error.message}", workspace: workspace}
+          log.puts cleanup.last[:error]
+        end
+      end
+    end
+    {example: name, project: project, generation: generation, cleanup: cleanup,
+     passed: generation.fetch(:success) && cleanup.all? { |item| item.fetch(:success) },
+     seconds: (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round(2),
+     generation_log: "#{name}/generation.log", cleanup_log: "#{name}/cleanup.log"}
+  end
+
+  def execute(env, argv, directory, log)
+    log.puts "$ #{argv.inspect}"
+    log.flush
+    pid = Process.spawn(env, *argv, chdir: directory, out: log, err: [:child, :out], in: File::NULL)
+    _, status = Process.wait2(pid)
+    log.puts "exit=#{status.exitstatus.inspect} signal=#{status.termsig.inspect}"
+    {success: status.success?, exit_code: status.exitstatus, signal: status.termsig, command: argv}
+  rescue SystemCallError => error
+    log.puts "#{error.class}: #{error.message}"
+    {success: false, error: error.message, command: argv}
+  end
+
+  def cleanup_project(env, workspace, project, log)
+    generated = File.join(workspace, "generate")
+    results = []
+    if File.directory?(generated)
+      HELPERS.each do |helper|
+        next unless File.file?(File.join(generated, helper))
+        results << execute(env, ["bash", "./#{helper}", "down", "--volumes", "--remove-orphans"], generated, log)
+      end
+    end
+    # Verify and remove resources by exact Compose project label even when
+    # generation failed before a valid Compose configuration was written.
+    [["container", ["rm", "-f"]], ["network", ["rm"]], ["volume", ["rm"]]].each do |kind, removal|
+      path = File.join(workspace, "cleanup-#{kind}.ids")
+      list = ["docker", kind, "ls", "--quiet", "--filter", "label=com.docker.compose.project=#{project}"]
+      list.insert(3, "--all") if kind == "container"
+      File.open(path, "wb") do |ids|
+        log.puts "$ #{list.inspect}"
+        log.flush
+        pid = Process.spawn(env, *list, chdir: workspace, out: ids, err: log, in: File::NULL)
+        _, status = Process.wait2(pid)
+        results << {success: status.success?, operation: "list #{kind}", exit_code: status.exitstatus}
+      end
+      next unless results.last[:success]
+      File.readlines(path, chomp: true).reject(&:empty?).each do |id|
+        unless id.match?(/\A[a-zA-Z0-9][a-zA-Z0-9_.-]*\z/)
+          results << {success: false, error: "Unexpected #{kind} identifier"}
+          next
+        end
+        results << execute(env, ["docker", kind, *removal, id], workspace, log)
+      end
+    rescue SystemCallError => error
+      results << {success: false, operation: "cleanup #{kind}", error: error.message}
+      log.puts error.message
+    end
+    results
+  end
+
+  def write_report
+    passed = results.count { |result| result.fetch(:passed) }
+    summary = {total: @examples.size, completed: results.size, passed: passed,
+               failed: results.size - passed, pending: @examples.size - results.size, examples: results}
+    File.write(File.join(report_dir, "summary.json"), JSON.pretty_generate(summary) + "\n")
+    lines = ["Mobilis example regression", "Total: #{summary[:total]}  Passed: #{passed}  Failed: #{summary[:failed]}  Pending: #{summary[:pending]}", ""]
+    results.each do |result|
+      lines << "#{result[:passed] ? 'PASS' : 'FAIL'} #{result[:example]} (#{result[:seconds]}s) generation=#{result[:generation][:success]} cleanup=#{result[:cleanup].all? { |item| item[:success] }}"
+      lines << "  #{result[:generation_log]} | #{result[:cleanup_log]}"
+    end
+    File.write(File.join(report_dir, "summary.txt"), lines.join("\n") + "\n")
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  abort "Usage: scripts/regress_examples [REPORT_DIRECTORY]" if ARGV.size > 1
+  root = File.expand_path("..", __dir__)
+  output = ARGV.first || File.join(root, "tmp", "example-regression")
+  exit(ExampleRegression.new(root: root, output: output).call ? 0 : 1)
+end
