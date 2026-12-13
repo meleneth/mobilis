@@ -22,7 +22,7 @@ RSpec.describe Mobilis::ServiceWriter::Rails do
         expect(File.read(".ruby-version")).to eq("ruby-4.0.2\n")
         expect(File.read("Gemfile")).to include(%(ruby "4.0.2"))
         dockerfile = File.read("Dockerfile")
-        expect(dockerfile).to include("FROM ruby:4.0.2-trixie AS base")
+        expect(dockerfile).to include("FROM ruby:4.0.2-trixie as base")
         expect(dockerfile).to include('RUN mkdir -p "${BUNDLE_PATH}" && chmod -R 777 "${BUNDLE_PATH}"')
         expect(File.read("bin/docker-entrypoint")).to include("for attempt in 1 2 3 4 5")
       end
@@ -159,4 +159,16 @@ RSpec.describe Mobilis::ServiceWriter::Rails do
       end
     end
   end
+  it "refuses ambiguous dependency copies without changing Dockerfile bytes" do
+    original = "FROM ruby AS base\r\nCOPY Gemfile Gemfile.lock ./\r\nCOPY Gemfile Gemfile.lock ./\r\n"
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        File.write("Gemfile", "")
+        File.binwrite("Dockerfile", original)
+        expect { described_class.allocate.normalize_rails_runtime }.to raise_error(DAST::CardinalityError)
+        expect(File.binread("Dockerfile")).to eq(original)
+      end
+    end
+  end
+
 end
