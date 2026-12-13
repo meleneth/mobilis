@@ -24,6 +24,7 @@ module Mobilis
           from Mobilis::ContainerVersions::DEBIAN do
             apt_install %w[libstdc++6], upgrade: false
             append_copy "/src/build/#{executable}", "/usr/local/bin/#{executable}", from: "build"
+            append_copy "/src/build/readiness", "/usr/local/bin/readiness", from: "build" if node.health_command == "readiness"
             user "65532:65532"
             expose port, protocol: "udp" if port
             cmd ["/usr/local/bin/#{executable}"]

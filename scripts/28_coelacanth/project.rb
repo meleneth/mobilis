@@ -8,7 +8,7 @@ module CoelacanthProject
   SOURCES = %w[
     include/protocol.hpp include/runtime.hpp include/udp.hpp
     src/central_dispatch.cpp src/client.cpp src/heartbeat.cpp
-    src/protocol.cpp src/roomserver.cpp src/runtime.cpp
+    src/protocol.cpp src/readiness.cpp src/roomserver.cpp src/runtime.cpp
     src/udp.cpp src/worldserver.cpp
     tests/machines.cpp tests/protocol.cpp tests/udp.cpp
   ].freeze
@@ -28,6 +28,7 @@ module CoelacanthProject
       executable :roomserver, sources: ["src/roomserver.cpp"], links: [:protocol, "sml::sml"]
       executable :heartbeat, sources: ["src/heartbeat.cpp"], links: [:protocol]
       executable :coelacanth, sources: ["src/client.cpp"], links: [:protocol, "sml::sml"]
+      executable :readiness, sources: ["src/readiness.cpp"], links: [:protocol]
       executable :coelacanth_tests,
         sources: %w[tests/machines.cpp tests/protocol.cpp tests/udp.cpp],
         links: [:protocol, "sml::sml", "Catch2::Catch2WithMain"]
