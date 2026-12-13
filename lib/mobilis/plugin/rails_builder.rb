@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "dast"
+
 module Mobilis
   module Plugin
     class RailsBuilder < Mobilis::Base::Plugin
@@ -69,51 +71,41 @@ module Mobilis
       end
 
       def create_rails_builder_dockerfile
-        set_file_contents "Dockerfile", <<~EOF
-          FROM #{Mobilis::ContainerVersions::RUBY}
-          RUN apt-get update -qq && apt-get install -y nodejs postgresql-client
-          # Common dependencies
-          RUN apt-get update -qq \\
-            && DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends \\
-              build-essential \\
-              gnupg2 \\
-              curl \\
-              less \\
-              git \\
-              nodejs \\
-              postgresql-client \\
-            && apt-get clean \\
-            && rm -rf /var/cache/apt/archives/* \\
-            && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* \\
-            && truncate -s 0 /var/log/*log
+        bundler_version = Mobilis::ContainerVersions::BUNDLER
+        document = DAST.build do
+          from Mobilis::ContainerVersions::RUBY do
+            append_run "apt-get update -qq && apt-get install -y nodejs postgresql-client"
+            append_run do
+              command "apt-get update -qq"
+              command "DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends build-essential gnupg2 curl less git nodejs postgresql-client"
+              command "apt-get clean"
+              command "rm -rf /var/cache/apt/archives/*"
+              command "rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*"
+              command "truncate -s 0 /var/log/*log"
+            end
 
-          RUN gem update --system
-          RUN gem install bundler -v #{Mobilis::ContainerVersions::BUNDLER}
-          RUN gem install rails pg mysql2 minitest rspec-rails puma jbuilder sqlite3 redis kredis bcrypt image_processing graphql
+            append_run "gem update --system"
+            gem_install "bundler", version: bundler_version, documentation: true
+            gem_install(*%w[rails pg mysql2 minitest rspec-rails puma jbuilder sqlite3 redis kredis bcrypt image_processing graphql], documentation: true)
 
-          ENV BUNDLE_PATH=/tmp/bundle \
-          BUNDLE_USER_HOME=/tmp/bundle \
-          BUNDLE_APP_CONFIG=/tmp/bundle/config
-          ENV PATH="/tmp/bundle/bin:$PATH"
+            env "BUNDLE_PATH", "/tmp/bundle"
+            env "BUNDLE_USER_HOME", "/tmp/bundle"
+            env "BUNDLE_APP_CONFIG", "/tmp/bundle/config"
+            env "PATH", '/tmp/bundle/bin:$PATH'
 
-          ARG USER_ID
-          ARG GROUP_ID
-          RUN addgroup --gid $GROUP_ID rubyuser
-          RUN adduser --disabled-password --gecos '' --uid $USER_ID --gid $GROUP_ID rubyuser
-          RUN mkdir -p /tmp/bundle && chown -R rubyuser:rubyuser /tmp/bundle
-          RUN mkdir -p /app && chown -R rubyuser:rubyuser /app
-          WORKDIR /app
-          USER rubyuser
-          RUN bundle config set --global path /tmp/bundle
-          RUN bundle config set --global bin /tmp/bundle/bin
-        EOF
-        # it makes no sense that these values were hardcoded at 200 when I was passing
-        # in the id's, why did that happen?
-        # I assume it's because at some point something didn't work
-        # so here's me taking notes trying to figure it out
-        # using the args seems to have helped things a bit, but it didn't just work
-        # Dir.chdir is conflicting with itself all over the place, time to stop using the block
-        # form and get more in-control over where the CWD is
+            arg "USER_ID"
+            arg "GROUP_ID"
+            append_run 'addgroup --gid $GROUP_ID rubyuser'
+            append_run "adduser --disabled-password --gecos '' --uid $USER_ID --gid $GROUP_ID rubyuser"
+            append_run "mkdir -p /tmp/bundle && chown -R rubyuser:rubyuser /tmp/bundle"
+            append_run "mkdir -p /app && chown -R rubyuser:rubyuser /app"
+            workdir "/app"
+            user "rubyuser"
+            append_run "bundle config set --global path /tmp/bundle"
+            append_run "bundle config set --global bin /tmp/bundle/bin"
+          end
+        end
+        File.binwrite("Dockerfile", document.to_source)
       end
     end
   end
