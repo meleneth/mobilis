@@ -57,7 +57,9 @@ RSpec.describe "Airflow generation" do
         expect(File.read("../packages/sample-domain/pyproject.toml")).to include('name = "sample-domain"')
         expect(File.read("../packages/sample-domain/src/sample_domain/__init__.py")).to eq("ANSWER = 42\n")
         expect(File.read("dags/sample.py")).to include("airflow.sdk")
-        expect(File.read("Dockerfile")).to include("constraints-3.1.0/constraints-3.12.txt")
+        document = DAST.parse_file("Dockerfile")
+        expect(document.to_source).to include("constraints-3.1.0/constraints-3.12.txt")
+        expect(document.stage(0).instructions_of(DAST::Copy).map(&:flags)).to eq([{"chown" => "airflow:0"}, {"chown" => "airflow:0"}])
         expect(File.read("validate_dags.py")).to include("DagBag")
       end
     end
