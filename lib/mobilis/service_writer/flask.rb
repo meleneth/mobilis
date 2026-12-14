@@ -3,7 +3,7 @@ require "dast"
 module Mobilis
   module ServiceWriter
     class Flask < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         write_Dockerfile
         write_requirements_txt
         write_app_py
@@ -13,7 +13,9 @@ module Mobilis
           FileUtils.cp(File.expand_path("../vendor/redis-7.2.0-py3-none-any.whl", File.dirname(File.expand_path(__FILE__))), "vendor/")
           File.write("kafka_client.py", File.read(File.expand_path("../templates/kafka/python.py", File.dirname(File.expand_path(__FILE__)))))
         end
-        @realized_node.each_model_of_type(Mobilis::Model::File, &:write_file)
+      end
+
+      def after_write
         @manifest.commit_all("add flask project #{@realized_node.name}")
       end
 

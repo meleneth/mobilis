@@ -3,7 +3,7 @@
 module Mobilis
   module ServiceWriter
     class Kafka < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         lines = ["#!/bin/bash", "set -euo pipefail"]
         realized_node.config_node.topics.sort_by { |topic| topic[:name] }.each do |topic|
           name = topic.fetch(:name)

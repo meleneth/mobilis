@@ -6,7 +6,7 @@ require "dast"
 module Mobilis
   module ServiceWriter
     class FastAPI < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         local_packages = realized_node.config_node.each_model_of_type(Mobilis::Model::LocalPythonPackage).to_a.uniq(&:name)
         local_packages.each { |package| package.write_files("../packages/#{package.name}") }
         package = realized_node.config_node.package_name
@@ -103,7 +103,6 @@ module Mobilis
         write_graphql_support if realized_node.config_node.graphql_subgraph_name
         write_telemetry if realized_node.otel_enabled?
         # Existing file models can supply ordinary application handlers.
-        realized_node.each_model_of_type(Mobilis::Model::File, &:write_file)
       end
 
       private

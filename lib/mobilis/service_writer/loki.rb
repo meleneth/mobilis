@@ -3,7 +3,7 @@
 module Mobilis
   module ServiceWriter
     class Loki < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         File.write("loki-config.yaml", ::YAML.dump(config))
       end
 

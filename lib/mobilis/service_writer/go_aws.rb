@@ -6,7 +6,7 @@ require "fileutils"
 module Mobilis
   module ServiceWriter
     class GoAws < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         FileUtils.mkdir_p(service_dir)
 
         File.write(

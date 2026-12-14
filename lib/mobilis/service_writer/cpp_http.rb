@@ -6,7 +6,7 @@ require "dast"
 module Mobilis
   module ServiceWriter
     class CppHTTP < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         database = !realized_node.database.nil?
         port = realized_node.exposed_port_no
         FileUtils.mkdir_p("src")
@@ -33,7 +33,6 @@ module Mobilis
           end
         end
         File.binwrite("Dockerfile", document.to_source)
-        realized_node.each_model_of_type(Mobilis::Model::File, &:write_file)
       end
 
       private

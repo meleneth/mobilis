@@ -73,9 +73,6 @@ module Mobilis
     class RunCommands < Mobilis::Base::Plugin
       def hook_run_commands: () -> untyped
     end
-    class WriteFiles < Mobilis::Base::Plugin
-      def hook_after_dc_helpers: () -> untyped
-    end
     class WriteScripts < Mobilis::Base::Plugin
       def hook_after_dc_helpers: () -> untyped
     end
@@ -110,14 +107,14 @@ module Mobilis
   module ServiceWriter
     class Alloy < Mobilis::Base::ServiceWriter
       def realized_node: () -> Mobilis::Realized::Alloy
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
       def config: () -> String
       def generated_project_regex: () -> String
       def loki_name: () -> String
     end
     class Flask < Mobilis::Base::ServiceWriter
       def realized_node: () -> Mobilis::Realized::Flask
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
       def write_Dockerfile: () -> untyped
       def write_requirements_txt: () -> untyped
       def write_app_py: () -> untyped
@@ -125,7 +122,7 @@ module Mobilis
     end
     class GoAws < Mobilis::Base::ServiceWriter
       def realized_node: () -> Mobilis::Realized::GoAws
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
 
       private
 
@@ -147,7 +144,7 @@ module Mobilis
       def datasources: () -> Mobilis::AutoVivify
       def dashboard_provider: () -> Mobilis::symbol_keyed_data
       def dashboards: () -> Hash[String, Mobilis::grafana_dashboard]
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
 
       private
 
@@ -180,20 +177,20 @@ module Mobilis
       def timeseries_panel: (Integer id, String title, String expr, Integer x, Integer y) -> Mobilis::grafana_panel
     end
     class Localstack < Mobilis::Base::ServiceWriter
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
       def write_main_tf: () -> untyped
     end
     class Loki < Mobilis::Base::ServiceWriter
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
       def config: () -> Mobilis::string_keyed_data
     end
     class OtelCollector < Mobilis::Base::ServiceWriter
       def otel_collector: () -> Mobilis::AutoVivify
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
     end
     class Pgadmin < Mobilis::Base::ServiceWriter
       def realized_node: () -> Mobilis::Realized::Pgadmin
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
 
       private
 
@@ -202,7 +199,7 @@ module Mobilis
     end
     class PostgreSQL < Mobilis::Base::ServiceWriter
       def realized_node: () -> Mobilis::Realized::PostgreSQL
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
 
       private
 
@@ -212,7 +209,7 @@ module Mobilis
     end
     class Prometheus < Mobilis::Base::ServiceWriter
       def datasources: () -> Mobilis::AutoVivify
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
 
       private
 
@@ -221,12 +218,11 @@ module Mobilis
     class Rack < Mobilis::Base::ServiceWriter
       def write_kafka: () -> untyped
       def realized_node: () -> Mobilis::Realized::Rack
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
 
       private
 
       def write_local_gems: () -> untyped
-      def write_model_files: () -> untyped
       def write_otel_config: () -> untyped
       def write_default_config_ru: () -> untyped
       def write_gemfile: () -> untyped
@@ -239,7 +235,7 @@ module Mobilis
     class Rails < Mobilis::Base::ServiceWriter
       def write_browser: () -> untyped
       def realized_node: () -> Mobilis::Realized::Rails
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
       def rails_builder: () -> Mobilis::Plugin::RailsBuilder
       def normalize_rails_runtime: () -> untyped
       def ruby_image: () -> String
@@ -251,7 +247,7 @@ module Mobilis
     end
     class S3Storage < Mobilis::Base::ServiceWriter
       def realized_node: () -> Mobilis::Realized::S3Storage
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
       def entrypoint: () -> String
 
       private

@@ -5,7 +5,7 @@ require "fileutils"
 module Mobilis
   module ServiceWriter
     class S3Storage < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         write_executable("entrypoint.sh", entrypoint)
       end
 

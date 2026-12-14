@@ -9,7 +9,7 @@ module Mobilis
         )
       end
 
-      def write
+      def write_scaffold
         Dir.chdir("..")
         rails_builder.container_run(realized_node.rails_new_command)
         Dir.chdir(@realized_node.name)
@@ -20,12 +20,15 @@ module Mobilis
           FileUtils.mkdir_p("lib")
           File.write("lib/mobilis_kafka.rb", File.read(File.expand_path("../templates/kafka/ruby.rb.template", File.dirname(File.expand_path(__FILE__)))))
         end
-        @manifest.commit_all("add Rails project #{@realized_node.name}")
       end
 
       # Run the real Rails AppGenerator in CRuby/WASM rather than copying an
       # approximation of a Rails skeleton. The browser owns Git, so Rails
       # itself must not create a nested repository.
+      def after_write
+        @manifest.commit_all("add Rails project #{@realized_node.name}")
+      end
+
       def write_browser
         # Unlike the Rails CLI, Mobilis loads the generator directly inside
         # Ruby WASM. Initialize RubyGems before Rails evaluates Gem::Version.

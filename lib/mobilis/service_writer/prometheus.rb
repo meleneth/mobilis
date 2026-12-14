@@ -22,7 +22,7 @@ module Mobilis
         data
       end
 
-      def write
+      def write_scaffold
         File.write("prometheus.yml", ::YAML.dump(Mobilis::YAML.deep_stringify_keys(datasources.to_serial)))
       end
 

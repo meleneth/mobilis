@@ -6,7 +6,7 @@ require "dast"
 module Mobilis
   module ServiceWriter
     class CppUDP < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         node = realized_node.config_node
         executable = node.executable
         port = node.port
@@ -31,7 +31,6 @@ module Mobilis
           end
         end
         File.binwrite("Dockerfile", document.to_source)
-        realized_node.each_model_of_type(Mobilis::Model::File, &:write_file)
       end
     end
   end

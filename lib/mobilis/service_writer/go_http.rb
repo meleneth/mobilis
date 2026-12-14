@@ -6,7 +6,7 @@ require "dast"
 module Mobilis
   module ServiceWriter
     class GoHTTP < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         FileUtils.mkdir_p("cmd/#{realized_node.name}")
         FileUtils.mkdir_p("internal/app")
         File.write(".gitignore", "coverage.out\n")
@@ -60,7 +60,6 @@ module Mobilis
         write_pubsub if realized_node.pubsub
         write_kafka if realized_node.kafka
         write_telemetry if realized_node.otel_enabled?
-        realized_node.each_model_of_type(Mobilis::Model::File, &:write_file)
       end
 
       private

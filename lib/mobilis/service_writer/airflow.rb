@@ -10,12 +10,11 @@ module Mobilis
       VERSION = Mobilis::ContainerVersions::AIRFLOW_VERSION
       PYTHON = Mobilis::ContainerVersions::AIRFLOW_PYTHON
 
-      def write
+      def write_scaffold
         FileUtils.mkdir_p("dags")
         FileUtils.mkdir_p("../packages")
         packages = realized_node.config_node.each_model_of_type(Mobilis::Model::LocalPythonPackage).to_a.uniq(&:name)
         packages.each { |package| package.write_files("../packages/#{package.name}") }
-        realized_node.each_model_of_type(Mobilis::Model::File, &:write_file)
         extras = realized_node.collector ? "[celery,postgres,redis,fab,otel]" : "[celery,postgres,redis,fab]"
         package_paths = packages.map { |pkg| "/opt/airflow/local-packages/#{pkg.name}" }
         isolated = realized_node.config_node.isolated_packages?

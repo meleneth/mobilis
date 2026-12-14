@@ -3,7 +3,7 @@
 module Mobilis
   module ServiceWriter
     class Alloy < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         File.write("config.alloy", config)
       end
 

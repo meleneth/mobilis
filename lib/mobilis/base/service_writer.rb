@@ -21,8 +21,28 @@ module Mobilis
         @realized_node = realized_node
       end
 
+      # One owner for declared file overlays, after scaffolding and before
+      # image builds. Both execution adapters enter this same lifecycle.
       def write
-        raise "strange to have a ServiceWriter that doesn't override #write"
+        models = realized_node.each_model_of_type(Mobilis::Model::File).to_a
+        root = Dir.pwd
+        duplicates = models.group_by { |model| File.expand_path(model.path, root) }
+                           .select { |_path, entries| entries.size > 1 }
+        unless duplicates.empty?
+          raise ArgumentError, "Duplicate declared files for #{realized_node.name}: #{duplicates.keys.join(', ')}"
+        end
+        block_given? ? yield : write_scaffold
+        Dir.chdir(root) do
+          models.each(&:write_file)
+          after_write
+        end
+      end
+
+      def write_scaffold
+        raise "ServiceWriter must implement #write_scaffold"
+      end
+
+      def after_write
       end
 
       # Stamp Dockerfiles owned by this generator, never upstream images.

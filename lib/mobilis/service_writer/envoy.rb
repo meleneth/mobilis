@@ -3,9 +3,8 @@
 module Mobilis
   module ServiceWriter
     class Envoy < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         Mobilis::YAMLWriter.write_yaml("envoy.yaml", configuration)
-        realized_node.each_model_of_type(Mobilis::Model::File, &:write_file)
       end
 
       def configuration

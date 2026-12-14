@@ -153,7 +153,9 @@ module Mobilis
       attr_reader realized_env: Mobilis::RealizedEnv
       attr_reader realized_node: Mobilis::Base::RealizedNode
       def initialize: (Mobilis::Manifest manifest, Mobilis::RealizedEnv realized_env, Mobilis::Base::RealizedNode realized_node) -> void
-      def write: () -> untyped
+      def write: () ?{ () -> untyped } -> untyped
+      def write_scaffold: () -> untyped
+      def after_write: () -> untyped
       def ppx_fields: (untyped dsl) -> untyped
       def directory_service: () -> Mobilis::Services::Directory
       def username: () -> String

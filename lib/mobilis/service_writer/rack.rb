@@ -6,9 +6,8 @@ require "dast"
 module Mobilis
   module ServiceWriter
     class Rack < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         write_local_gems
-        write_model_files
         write_kafka if realized_node.connected_nodes(Mobilis::Realized::Kafka).any?
         write_otel_config if realized_node.otel_enabled?
         write_default_config_ru unless File.exist?("config.ru")
@@ -25,12 +24,6 @@ module Mobilis
       def write_local_gems
         Dir.chdir("..") do
           local_gems.each(&:write_files)
-        end
-      end
-
-      def write_model_files
-        realized_node.each_model_of_type(Mobilis::Model::File) do |model|
-          model.write_file
         end
       end
 

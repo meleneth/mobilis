@@ -5,7 +5,7 @@ require "fileutils"
 module Mobilis
   module ServiceWriter
     class PostgreSQL < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         write_primary_script if realized_node.primary_with_replicas?
         write_replica_entrypoint if realized_node.replica?
       end

@@ -40,7 +40,7 @@ module Mobilis
         @otel_collector
       end
 
-      def write
+      def write_scaffold
         File.write("otel-collector-config.yaml",
                    ::YAML.dump(Mobilis::YAML.deep_stringify_keys(otel_collector.to_serial)))
       end

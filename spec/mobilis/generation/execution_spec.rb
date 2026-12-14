@@ -28,6 +28,7 @@ RSpec.describe "Mobilis generation execution parity" do
       files = Dir.glob("**/*", File::FNM_DOTMATCH, base: root)
         .reject { |path| path == "." || path == ".." || File.directory?(File.join(root, path)) }
         .sort.to_h { |path| [path, File.binread(File.join(root, path))] }
+      raise "Empty generation checkpoint: #{message}" if files == (@commits.last&.fetch(:files) || {})
       @commits << {message: "[mobilis] #{message}", files:}
     end
   end
@@ -86,16 +87,7 @@ RSpec.describe "Mobilis generation execution parity" do
       end
 
       expect(read_files(root)).to eq(browser.files)
-      # Browser emits only nonempty commits. Each native phase with changed
-      # files must be represented at the same point with the same full tree.
-      last_files = {}
-      native_phases = execution.commits.filter_map do |checkpoint|
-        files = checkpoint.fetch(:files)
-        next if files == last_files
-
-        last_files = files
-        checkpoint
-      end
+      native_phases = execution.commits
       browser_files = {}
       browser_phases = browser.steps.map do |checkpoint|
         checkpoint.fetch(:deletes).each { |name| browser_files.delete(name) }

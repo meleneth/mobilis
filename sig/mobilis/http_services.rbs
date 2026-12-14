@@ -88,7 +88,7 @@ module Mobilis
   module ServiceWriter
     class FastAPI < Mobilis::Base::ServiceWriter
       def realized_node: () -> Mobilis::Realized::FastAPI
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
       private
       def dependencies: () -> Array[String]
       def write_app: () -> untyped
@@ -103,7 +103,7 @@ module Mobilis
     end
     class GoHTTP < Mobilis::Base::ServiceWriter
       def realized_node: () -> Mobilis::Realized::GoHTTP
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
       private
       def dependencies: () -> Hash[String, String]
       def write_main: () -> untyped
@@ -114,7 +114,7 @@ module Mobilis
     end
     class Envoy < Mobilis::Base::ServiceWriter
       def realized_node: () -> Mobilis::Realized::Envoy
-      def write: () -> untyped
+      def write_scaffold: () -> untyped
       def configuration: () -> Hash[Symbol, untyped]
       private
       def address: (String host, Integer port) -> Hash[Symbol, untyped]

@@ -40,7 +40,7 @@ module Mobilis
         }.reject { |_filename, dashboard| dashboard[:panels].empty? }
       end
 
-      def write
+      def write_scaffold
         FileUtils.mkdir_p("../data")
         FileUtils.mkdir_p("../data/test")
         FileUtils.mkdir_p("../data/test/grafana")
@@ -58,7 +58,6 @@ module Mobilis
         dashboards.each do |filename, dashboard|
           File.write("provisioning/dashboards/#{filename}", JSON.pretty_generate(dashboard))
         end
-        realized_node.each_model_of_type(Mobilis::Model::File, &:write_file)
       end
 
       private

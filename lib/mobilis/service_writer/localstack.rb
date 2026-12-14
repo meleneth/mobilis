@@ -1,7 +1,7 @@
 module Mobilis
   module ServiceWriter
     class Localstack < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         write_main_tf
         File.write("README.md", <<~HERE)
           Supply `LOCALSTACK_AUTH_TOKEN` to the LocalStack container through your Compose service environment or a Kubernetes Secret before startup.

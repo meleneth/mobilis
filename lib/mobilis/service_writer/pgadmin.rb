@@ -5,7 +5,7 @@ require "json"
 module Mobilis
   module ServiceWriter
     class Pgadmin < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         File.write("servers.json", "#{JSON.pretty_generate(servers_json)}\n")
       end
 

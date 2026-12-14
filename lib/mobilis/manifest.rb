@@ -376,7 +376,6 @@ module Mobilis
                  .flat_map(&:required_plugins)
                  .uniq
                  .map { |klass| klass.new(self) }
-      @plugins << Mobilis::Plugin::WriteFiles.new(self)
       @plugins << Mobilis::Plugin::WriteScripts.new(self)
       @plugins << Mobilis::Plugin::Plugerator.new(self)
       @plugins << Mobilis::Plugin::RunCommands.new(self)
@@ -500,6 +499,10 @@ module Mobilis
       @realized_envs.each do |realized_env|
         realized_env.realized_nodes.each do |realized_node|
           name = realized_node.name
+
+          if !realized_node.has_service_dir && realized_node.each_model_of_type(Mobilis::Model::File).any?
+            raise ArgumentError, "Declared files require a service directory: #{name}"
+          end
 
           if realized_node.has_service_dir
             next if service_dirs_written[name]

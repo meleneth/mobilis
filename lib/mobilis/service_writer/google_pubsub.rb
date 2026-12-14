@@ -5,7 +5,7 @@ require "json"
 module Mobilis
   module ServiceWriter
     class GooglePubSub < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         topology = {
           project: realized_node.config_node.project_id,
           topics: realized_node.config_node.topics,

@@ -5,12 +5,12 @@ require "fileutils"
 module Mobilis
   module ServiceWriter
     class Cassandra < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         node = realized_node.config_node
         embedded_schema = node.each_model_of_type(Mobilis::Model::File).find { |model| model.path == "schema.cql" }
         schema = embedded_schema&.content || (node.schema_path ? File.read(node.schema_path) : "")
         validate_schema!(schema)
-        File.write("schema.cql", schema)
+        File.write("schema.cql", schema) unless embedded_schema
         File.write("Dockerfile", <<~DOCKER)
           FROM #{realized_node.source_image}
           USER root

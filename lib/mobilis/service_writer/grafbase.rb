@@ -3,7 +3,7 @@
 module Mobilis
   module ServiceWriter
     class Grafbase < Mobilis::Base::ServiceWriter
-      def write
+      def write_scaffold
         File.write("Dockerfile", <<~DOCKER)
           FROM #{Mobilis::ContainerVersions::NODE}-slim
           RUN npm install --global grafbase@#{Mobilis::ContainerVersions::GRAFBASE_CLI}
@@ -50,7 +50,6 @@ module Mobilis
                       ""
                     end
         File.write("gateway.toml", telemetry)
-        realized_node.each_model_of_type(Mobilis::Model::File, &:write_file)
       end
     end
   end
