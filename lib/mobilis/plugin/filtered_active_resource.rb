@@ -244,7 +244,7 @@ module Mobilis
       end
 
       def resources_name(resource)
-        resource.name.underscore.pluralize
+        singular_name(resource).pluralize
       end
 
       def model_class_name(resource)
