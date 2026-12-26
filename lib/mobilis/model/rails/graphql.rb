@@ -4,6 +4,10 @@ module Mobilis
   module Model
     module Rails
       class GraphQL
+        def requires_host_execution?
+          true
+        end
+
         def self.from_h(hash)
           new
         end

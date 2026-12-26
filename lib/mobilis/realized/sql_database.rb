@@ -12,6 +12,14 @@ module Mobilis
         @has_service_dir = false
       end
 
+      def configure_http_application(consumer)
+        raise ArgumentError, "#{consumer.name} supports one PostgreSQL connection"
+      end
+
+      def kubernetes_port_name(port)
+        "tcp-#{port}"
+      end
+
       def user
         "#{name}-#{environment}-user"
       end

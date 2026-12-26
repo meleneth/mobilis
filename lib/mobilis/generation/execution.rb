@@ -76,22 +76,11 @@ module Mobilis
       end
 
       def create_builder_images
-        # Preserve the Rails builder definition, but don't invoke Docker.
-        manifest.plugins.each do |plugin|
-          next unless plugin.is_a?(Mobilis::Plugin::RailsBuilder)
-
-          manifest.directory_service.mkdir_rails_builder
-          manifest.directory_service.chdir_rails_builder
-          plugin.create_rails_builder_dockerfile
-          manifest.directory_service.chdir_generate
-          manifest.commit_all("Add rails builder Dockerfile")
-        end
+        manifest.run_plugin_hooks(:create_browser_builder_images)
       end
 
-      def write_service(writer, realized_node)
-        return super unless writer.is_a?(Mobilis::ServiceWriter::Rails)
-
-        writer.write { writer.write_browser }
+      def write_service(writer, _realized_node)
+        writer.write_in_browser
       end
 
       def finish

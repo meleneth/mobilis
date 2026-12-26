@@ -1,6 +1,7 @@
 module Mobilis
   module Model
     class RubyGem
+      def requires_host_execution?: () -> bool
       attr_reader name: String
       attr_reader git: String?
       attr_reader branch: String?
@@ -54,6 +55,8 @@ module Mobilis
     end
 
     class RunCommand
+
+      def requires_host_execution?: () -> bool
       attr_reader command: String
       attr_reader commit_message: String
       def initialize: (String command, String commit_message) -> void
@@ -90,6 +93,8 @@ module Mobilis
       end
 
       class Model
+
+        def requires_host_execution?: () -> bool
         attr_reader name: String
         attr_reader fields: Array[Mobilis::Model::Rails::Field]
         attr_reader filterable_fields: Array[String]
@@ -116,6 +121,8 @@ module Mobilis
       end
 
       class GraphQL
+
+        def requires_host_execution?: () -> bool
         def initialize: () -> void
         def to_h: () -> Mobilis::serialized_record
         def self.from_h: (Hash[Symbol, untyped] hash) -> Mobilis::Model::Rails::GraphQL

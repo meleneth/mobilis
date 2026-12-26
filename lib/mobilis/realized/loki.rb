@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class Loki < Mobilis::Base::ImageForm
+      Mobilis::Node::Loki.realized_class = self
+
       def initialize(realized_env, config_node)
         super(realized_env, config_node, Mobilis::ContainerVersions::LOKI)
         @has_service_dir = true

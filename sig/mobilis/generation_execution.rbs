@@ -25,6 +25,9 @@ module Mobilis
       def write_service: (Mobilis::Base::ServiceWriter writer, Mobilis::Base::RealizedNode node) -> untyped
       def finish: () -> untyped
       def commit: (String message) -> untyped
+      private
+      def checkpoint_delta: () -> [Hash[String, String], Array[String], Hash[String, String]]
+      def publish_checkpoint: (String message, Hash[String, String] writes, Array[String] deletes, Hash[String, String] current) -> void
     end
   end
 end

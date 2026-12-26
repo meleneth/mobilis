@@ -3,6 +3,10 @@
 module Mobilis
   module Model
     class RubyGem
+      def requires_host_execution?
+        true
+      end
+
       attr_reader :name, :git, :branch, :group, :path, :require_name, :version
 
       def initialize(name, git: nil, branch: nil, group: nil, path: nil, require_name: nil, version: nil)

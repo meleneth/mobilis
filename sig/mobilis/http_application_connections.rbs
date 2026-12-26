@@ -1,9 +1,9 @@
 module Mobilis
   module Realized
     class HTTPApplication
-      attr_reader cassandra: Mobilis::Realized::Cassandra?
-      attr_reader pubsub: Mobilis::Realized::GooglePubSub?
-      attr_reader kafka: Mobilis::Realized::Kafka?
+      def cassandra: () -> Mobilis::Realized::Cassandra?
+      def pubsub: () -> Mobilis::Realized::GooglePubSub?
+      def kafka: () -> Mobilis::Realized::Kafka?
     end
   end
 end

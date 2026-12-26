@@ -11,6 +11,17 @@ module Mobilis
       attr_accessor :api_mode, :rspec_enabled, :factory_bot_enabled, :haml_enabled, :tailwind_enabled,
                     :uuid_primary_keys
 
+      def browser_unsupported_reasons
+        # @type var reasons: Array[String]
+        reasons = []
+        reasons << "Browser cannot bundle Rails local gems." unless local_gems.empty?
+        %i[rspec_enabled? factory_bot_enabled? haml_enabled? tailwind_enabled?].each do |feature|
+          reasons << "Browser does not support Rails #{feature} setup." if public_send(feature)
+        end
+        reasons << "Browser cannot generate Rails UUID migrations." if uuid_primary_keys
+        reasons
+      end
+
       def rails_new_command
         command = [
           "rails new",

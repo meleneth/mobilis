@@ -12,6 +12,14 @@ module Mobilis
         gem
       end
 
+      def configure_connection_to(provider)
+        provider.client_dependencies(:ruby).each do |dependency|
+          next if each_model_of_type(Mobilis::Model::RubyGem).any? { |model| model.name == dependency[:name] }
+
+          add_gem(dependency.fetch(:name), version: dependency.fetch(:version))
+        end
+      end
+
       def local_gem(name, path: nil, require_name: nil, &block)
         gem = Mobilis::Model::LocalGem.new(name, path: path, require_name: require_name)
         block&.call(gem)

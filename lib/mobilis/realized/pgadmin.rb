@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class Pgadmin < Mobilis::Base::ImageForm
+      Mobilis::Node::Pgadmin.realized_class = self
+
       ADMIN_EMAIL = "admin@example.com"
       ADMIN_PASSWORD = "mobilis-admin"
 
@@ -17,6 +19,19 @@ module Mobilis
         add_volume("./#{name}/servers.json", "/pgadmin4/servers.json")
         register_external_port(exposed_port_no, "#{name}_WEB_PORT",
                                "#{name} web interface port")
+      end
+
+      def readme_section
+        <<~MARKDOWN
+          ## pgAdmin
+
+          pgAdmin is generated with local/demo admin credentials and preloaded PostgreSQL server definitions.
+
+          - Username: `#{ADMIN_EMAIL}`
+          - Password: `#{ADMIN_PASSWORD}`
+
+          The password is for generated local/demo environments only. Change it before using the generated project for anything sensitive.
+        MARKDOWN
       end
 
       def exposed_port_no

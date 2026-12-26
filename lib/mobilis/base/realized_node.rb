@@ -7,6 +7,8 @@ require "forwardable"
 module Mobilis
   module Base
     class RealizedNode
+      include Mobilis::Mixins::RealizedNode::HasDevcontainer
+      include Mobilis::Mixins::RealizedNode::HasKubernetes
       include Mobilis::Mixins::RealizedNode::HasCommand
       include Mobilis::Mixins::RealizedNode::HasCompose
       include Mobilis::Mixins::RealizedNode::HasDependsOn
@@ -98,10 +100,17 @@ module Mobilis
         end.uniq
       end
 
-      def populate_compose_depends_on
-        brokers = connected_nodes(Mobilis::Realized::GooglePubSub)
-        raise ArgumentError, "#{name} supports one Pub/Sub emulator connection" if brokers.length > 1
+      def readme_section
+        ""
+      end
 
+      def configure_http_application(_consumer)
+      end
+
+      def configure_consumer(_consumer, _edge)
+      end
+
+      def populate_compose_depends_on
         extra_depends_on.each do |extra_dep|
           target = extra_dep[:target]
           provider =
@@ -114,35 +123,8 @@ module Mobilis
           raise Mobilis::NoSuchNode.new("Could not find realized dependency for #{name}") unless provider
 
           register_depends_on(provider, force_skip_health_checks: extra_dep[:force_skip_health_checks] == true)
-          if provider.is_a?(Mobilis::Realized::Kafka)
-            compose_depends_on.data[:"#{provider.name}-topics"] = {condition: "service_completed_successfully"}
-            add_compose_raw_var("KAFKA_BOOTSTRAP_SERVERS", provider.bootstrap_servers)
-            add_compose_raw_var("MOBILIS_KAFKA_PUBLISH_TOPICS", Array(extra_dep[:kafka_publish]).join(","))
-            add_compose_raw_var("MOBILIS_KAFKA_SUBSCRIPTIONS", Array(extra_dep[:kafka_subscribe]).map { |item| "#{item[:topic]}:#{item[:group]}" }.join(","))
-          end
+          provider.configure_consumer(self, extra_dep)
           add_dependency_url(provider)
-          if provider.is_a?(Mobilis::Realized::Cassandra)
-            provider.connection_values.each do |key, value|
-              if %w[CASSANDRA_USERNAME CASSANDRA_PASSWORD].include?(key)
-                suffix = key == "CASSANDRA_USERNAME" ? "user" : "password"
-                add_compose_aliased_var(key, "#{provider.name}_cassandra_#{suffix}", value)
-              else
-                add_compose_raw_var(key, value)
-              end
-            end
-          end
-          if provider.is_a?(Mobilis::Realized::GooglePubSub)
-            publishes = Array(extra_dep[:pubsub_publish])
-            consumes = Array(extra_dep[:pubsub_subscribe])
-            if publishes.empty? && consumes.empty?
-              raise ArgumentError, "#{name} Pub/Sub connection requires publish or subscribe declarations"
-            end
-            add_compose_raw_var("PUBSUB_EMULATOR_HOST", "#{provider.name}:#{Mobilis::Realized::GooglePubSub::PORT}")
-            add_compose_raw_var("PUBSUB_PROJECT_ID", provider.config_node.project_id)
-            add_compose_raw_var("GOOGLE_CLOUD_PROJECT", provider.config_node.project_id)
-            add_compose_raw_var("MOBILIS_PUBSUB_PUBLISH_TOPICS", publishes.join(","))
-            add_compose_raw_var("MOBILIS_PUBSUB_SUBSCRIPTIONS", consumes.join(","))
-          end
         end
       end
     end

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "base64"
 
 RSpec.describe Mobilis::Browser::GeneratorCompatibility do
   let(:corpus_root) do

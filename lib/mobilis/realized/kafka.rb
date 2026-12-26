@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class Kafka < Mobilis::Base::ImageForm
+      Mobilis::Node::Kafka.realized_class = self
+
       INTERNAL_PORT = 9092
       HOST_PORT = 9094
 
@@ -24,6 +26,10 @@ module Mobilis
 
       def min_insync_replicas
         broker_count == 1 ? 1 : (broker_count / 2) + 1
+      end
+
+      def configure_http_application(consumer)
+        consumer.register_http_connection(:kafka, self, description: "Kafka broker connection")
       end
 
       def initialize(env, node)
@@ -66,6 +72,13 @@ module Mobilis
         end
         set_healthcheck_command("/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1",
                                 interval: "5s", timeout: "5s", retries: 30, start_period: "15s")
+      end
+
+      def configure_consumer(consumer, edge)
+        consumer.compose_depends_on.data[:"#{name}-topics"] = {condition: "service_completed_successfully"}
+        consumer.add_compose_raw_var("KAFKA_BOOTSTRAP_SERVERS", bootstrap_servers)
+        consumer.add_compose_raw_var("MOBILIS_KAFKA_PUBLISH_TOPICS", Array(edge[:kafka_publish]).join(","))
+        consumer.add_compose_raw_var("MOBILIS_KAFKA_SUBSCRIPTIONS", Array(edge[:kafka_subscribe]).map { |item| "#{item[:topic]}:#{item[:group]}" }.join(","))
       end
 
       def service_writer

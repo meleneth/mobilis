@@ -284,33 +284,10 @@ module Mobilis
       def connect(from:, to:, force_skip_health_checks: false, publish: nil, subscribe: nil)
         from_node = from.is_a?(String) ? @named.fetch(from) : from
         to_node = to.is_a?(String) ? @named.fetch(to) : to
-        if to_node.is_a?(Mobilis::Node::GooglePubSub)
-          publishes, consumes = to_node.validate_connection!(publish: publish, subscribe: subscribe)
-          if from_node.extra_depends_on.any? { |dependency| dependency[:target] == to_node }
-            raise ArgumentError, "Declare Pub/Sub publish and subscribe roles in one connect call"
-          end
-          edge = from_node.has_extra_depends_on(to_node, force_skip_health_checks: force_skip_health_checks)
-          edge[:pubsub_publish] = publishes
-          edge[:pubsub_subscribe] = consumes
-          edge
-        elsif to_node.is_a?(Mobilis::Node::Kafka)
-          publishes, consumes = to_node.validate_connection!(publish: publish, subscribe: subscribe)
-          if from_node.extra_depends_on.any? { |dependency| dependency[:target] == to_node }
-            raise ArgumentError, "Declare Kafka publish and subscribe roles in one connect call"
-          end
-          edge = from_node.has_extra_depends_on(to_node, force_skip_health_checks: force_skip_health_checks)
-          edge[:kafka_publish] = publishes
-          edge[:kafka_subscribe] = consumes
-          if from_node.is_a?(Mobilis::Node::Ruby) && !from_node.models.any? { |model| model.is_a?(Mobilis::Model::RubyGem) && model.name == "rdkafka" }
-            from_node.add_gem("rdkafka", version: "= 0.29.0")
-            from_node.add_gem("opentelemetry-api", version: "~> 1.11")
-          end
-          edge
-        else
-          raise ArgumentError, "publish: and subscribe: require a Google Pub/Sub or Kafka target" if publish || subscribe
-
-          from_node.has_extra_depends_on(to_node, force_skip_health_checks: force_skip_health_checks)
-        end
+        edge = to_node.connect_from(from_node, force_skip_health_checks: force_skip_health_checks,
+                                    publish: publish, subscribe: subscribe)
+        from_node.configure_connection_to(to_node)
+        edge
       end
 
       def named(name)

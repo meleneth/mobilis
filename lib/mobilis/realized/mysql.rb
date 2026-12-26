@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class MySQL < SQLDatabase
+      Mobilis::Node::MySQL.realized_class = self
+
       INTERNAL_PORT_NO = 3306
       attr_reader :env_db_url
 

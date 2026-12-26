@@ -5,6 +5,8 @@ require "forwardable"
 module Mobilis
   module Realized
     class Rails < Mobilis::Base::BuildForm
+      Mobilis::Node::Rails.realized_class = self
+
       include Mobilis::PrettyPrint::PrettyPrintable
       include Forwardable
       attr_reader :primary_database, :env_db_url
@@ -41,6 +43,47 @@ module Mobilis
         add_compose_raw_var("RAILS_MAX_THREADS", 5)
         register_external_port(exposed_port_no, "#{name}_WEB_PORT",
                                "#{name} web interface port")
+      end
+
+      def devcontainer_workspace
+        "/rails"
+      end
+
+      def devcontainer_customizations
+        {
+          "vscode" => {
+            "extensions" => [
+              "Shopify.ruby-lsp"
+            ],
+            "settings" => {
+              "rubyLsp.formatter" => "auto",
+              "editor.formatOnSave" => true,
+              "files.trimTrailingWhitespace" => true,
+              "files.insertFinalNewline" => true
+            }
+          }
+        }
+      end
+
+      def devcontainer_tmpfs
+        ["/rails/tmp/pids"]
+      end
+
+      def kubernetes_target_port(port)
+        # Thruster runs as an unprivileged user; preserve the Service URL.
+        port == 80 ? 8080 : port
+      end
+
+      def configure_kubernetes_environment(values, root)
+        master_key = File.join(root, name, "config", "master.key")
+        values["RAILS_MASTER_KEY"] ||= File.read(master_key).strip if File.file?(master_key)
+        values["RAILS_ENV"] = environment
+        values["RAILS_LOG_TO_STDOUT"] = "true"
+        values["RAILS_SERVE_STATIC_FILES"] = "true"
+        values["THRUSTER_HTTP_PORT"] = "8080"
+        collectors = connected_nodes(Mobilis::Realized::OtelCollector)
+        raise ArgumentError, "Rails supports one OTEL Collector connection" if collectors.size > 1
+        values["OTEL_EXPORTER_OTLP_ENDPOINT"] = collectors.first.internal_url if collectors.first
       end
 
       def exposed_port_no

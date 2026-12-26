@@ -3,8 +3,18 @@
 module Mobilis
   module Realized
     class OtelCollector < Mobilis::Base::ImageForm
+      Mobilis::Node::OtelCollector.realized_class = self
+
       include Mobilis::PrettyPrint::PrettyPrintable
       attr_reader :otel_url
+
+      def configure_http_application(consumer)
+        consumer.register_http_connection(:collector, self, description: "collector")
+        consumer.add_compose_raw_var("OTEL_SERVICE_NAME", consumer.name)
+        consumer.add_compose_raw_var("OTEL_EXPORTER_OTLP_ENDPOINT", internal_url)
+        consumer.add_compose_raw_var("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+        consumer.add_compose_raw_var("OTEL_PROPAGATORS", "tracecontext,baggage")
+      end
 
       def initialize(realized_env, config_node)
         super(realized_env, config_node, Mobilis::ContainerVersions::OTEL_COLLECTOR)
@@ -23,6 +33,14 @@ module Mobilis
 
       def grpc_port
         4317
+      end
+
+      def kubernetes_ports
+        (super + [4317, 4318, 9464]).uniq
+      end
+
+      def kubernetes_port_name(port)
+        port == 4317 ? "grpc-otlp" : super
       end
 
       def exposed_port_no

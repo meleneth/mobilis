@@ -63,6 +63,36 @@ module Mobilis
         [publishes.uniq, consumes.uniq]
       end
 
+      def connect_from(consumer, force_skip_health_checks:, publish:, subscribe:)
+        publishes, consumes = validate_connection!(publish: publish, subscribe: subscribe)
+        if consumer.extra_depends_on.any? { |dependency| dependency[:target] == self }
+          raise ArgumentError, "Declare Kafka publish and subscribe roles in one connect call"
+        end
+
+        edge = consumer.has_extra_depends_on(self, force_skip_health_checks: force_skip_health_checks)
+        edge[:kafka_publish] = publishes
+        edge[:kafka_subscribe] = consumes
+        edge
+      end
+
+      def additional_service_names
+        ["#{name}-topics", *(2..brokers).map { |index| "#{name}-#{index}" }]
+      end
+
+      def validate_kubernetes!
+        raise ArgumentError, "Multi-broker Kafka generation currently supports Docker Compose, not Kubernetes" if brokers > 1
+      end
+
+      def client_dependencies(ecosystem)
+        return super unless ecosystem == :ruby
+
+        [{name: "rdkafka", version: "= 0.29.0"}, {name: "opentelemetry-api", version: "~> 1.11"}]
+      end
+
+      def connection_label(dependency)
+        "Kafka" if dependency[:kafka_publish] || dependency[:kafka_subscribe]
+      end
+
       def to_h
         super.merge(topics: topics, publish_port: publish_port, brokers: brokers)
       end

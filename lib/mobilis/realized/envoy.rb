@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class Envoy < Mobilis::Base::ImageForm
+      Mobilis::Node::Envoy.realized_class = self
+
       attr_reader :collector, :routes
 
       def initialize(env, node)

@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class Localstack < Mobilis::Base::ImageForm
+      Mobilis::Node::Localstack.realized_class = self
+
       include Mobilis::PrettyPrint::PrettyPrintable
 
       def initialize(env, config_node)

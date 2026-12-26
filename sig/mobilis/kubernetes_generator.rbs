@@ -16,8 +16,6 @@ module Mobilis
       def target_port_for: (Mobilis::Base::RealizedNode node, Integer port) -> Integer
       def environment_for: (Mobilis::Base::RealizedNode node) -> Array[Hash[String, String]]
       def configuration_for: (Mobilis::Kubernetes::Universe universe, Mobilis::Base::RealizedNode node) -> [Array[Hash[String, untyped]], Array[Hash[String, untyped]], Array[Hash[String, untyped]]]
-      def alloy_config: (Mobilis::Kubernetes::Universe universe, Mobilis::Realized::Alloy node) -> String
-      def alloy_rbac: (Mobilis::Kubernetes::Universe universe, Mobilis::Realized::Alloy node) -> Array[Hash[String, untyped]]
       def istio_resources: (Mobilis::Kubernetes::Universe universe) -> Array[Hash[String, untyped]]
       def deployment_helper: () -> String
     end

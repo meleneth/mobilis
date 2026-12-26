@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class GoAws < Mobilis::Base::ImageForm
+      Mobilis::Node::GoAws.realized_class = self
+
       def initialize(realized_env, config_node)
         super(realized_env, config_node, Mobilis::ContainerVersions::GOAWS)
 

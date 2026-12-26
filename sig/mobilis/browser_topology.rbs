@@ -38,7 +38,7 @@ module Mobilis
       def reference_targets: (Mobilis::Base::Node service) -> Array[[Symbol, Mobilis::Base::Node]]
       def add_edge: (Array[Edge] results, Node? from, Node? to, String? relationship, SourceDocument::Relationship? source_relationship) -> void
       def source_relationship: (Mobilis::Base::Node service, Mobilis::Base::Node? target) -> SourceDocument::Relationship?
-      def explicit_relationship: (Mobilis::node_ref_dependency dependency) -> String?
+      def explicit_relationship: (Mobilis::node_ref_dependency dependency, Mobilis::Base::Node target) -> String?
       def find_service: (String? name) -> Mobilis::Base::Node?
       def normalize_name: (untyped name) -> String
       def safe_id: (String type, String name, Integer occurrence) -> String

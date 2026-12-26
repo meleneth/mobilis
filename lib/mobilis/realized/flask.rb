@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class Flask < Mobilis::Base::BuildForm
+      Mobilis::Node::Flask.realized_class = self
+
       include Mobilis::PrettyPrint::PrettyPrintable
 
       def initialize(env, config_node)

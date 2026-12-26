@@ -29,6 +29,7 @@ Important entry points:
 ## Working Rules
 
 - Prefer existing patterns over new abstractions. This project has a deliberate config-node vs realized-node split.
+- Generic nodes, mixins and orchestration must not reference service specializations or branch on concrete service types. Provider-owned connection hooks, writer/plugin capabilities, and specialization-local realization registration are the extension points. The public DSL constructors and unconditional infrastructure-plugin composition are assembly boundaries, not permission to add specialization conditionals. The Prism architecture spec enforces this boundary.
 - Do not put environment-specific compose behavior on config nodes. Config nodes represent intent.
 - Put generated-output details on realized nodes, compose helper classes, service writers, or plugins.
 - Be careful with `Manifest#materialize`: it deletes and recreates `generate/`, initializes git there, commits generated files, builds Docker images, and runs Docker Compose commands.
@@ -117,7 +118,7 @@ three environments whenever a new published service or replica shape is added.
 ## Known Issues To Keep In Mind
 
 - `RefSlot#hydrate_refs!` appears to use literal interpolation strings for lookup keys. Current specs do not fully prove hydration from only serialized IDs.
-- `RealizedEnv#build_realized_node` uses an explicit class map. Adding a node class also requires adding its realized mapping.
+- Register a concrete realization beside its class with `Mobilis::Node::YourService.realized_class = self`; do not edit the generic environment factory.
 - `GoAws` has DSL-ish helpers, but verify its internal arrays are initialized before using `queue`, `topic`, or `subscribe`.
 - `TODO.md` currently lists short tactical items, including the `rspec:install` issue.
 

@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class Grafbase < Mobilis::Base::ImageForm
+      Mobilis::Node::Grafbase.realized_class = self
+
       attr_reader :subgraphs, :collector
 
       def initialize(env, node)

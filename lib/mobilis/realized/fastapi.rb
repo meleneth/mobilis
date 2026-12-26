@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class FastAPI < HTTPApplication
+      Mobilis::Node::FastAPI.realized_class = self
+
       def initialize(env, node)
         raise ArgumentError, "FastAPI realization requires a FastAPI node" unless node.is_a?(Mobilis::Node::FastAPI)
 

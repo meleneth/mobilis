@@ -73,7 +73,7 @@ module Mobilis
     private
 
     def build_all_nodes!: () -> Array[Mobilis::Base::RealizedNode]
-    def build_realized_node: (Mobilis::Base::Node config_node) -> Mobilis::Base::RealizedNode?
+    def build_realized_node: (Mobilis::Base::Node config_node) -> Mobilis::Base::RealizedNode
   end
 
   class Manifest
@@ -99,17 +99,14 @@ module Mobilis
     def write_commands_file: () -> void
     def write_dc_helpers: () -> void
     def write_devcontainer: () -> bool
-    def devcontainer_rails_services: () -> Array[Mobilis::Realized::Rails]
-    def devcontainer_config: (Mobilis::Realized::Rails service, String env, ?nested: bool) -> Hash[String, untyped]
+    def devcontainer_services: () -> Array[Mobilis::Base::RealizedNode]
+    def devcontainer_config: (Mobilis::Base::RealizedNode service, String env, ?nested: bool) -> Hash[String, untyped]
     def devcontainer_initialize_command: (String env) -> String
     def devcontainer_compose_files: (String env, nested: bool) -> Array[String]
-    def devcontainer_overrides: (Array[Mobilis::Realized::Rails] services) -> Hash[String, untyped]
-    def devcontainer_customizations: () -> Hash[String, untyped]
+    def devcontainer_overrides: (Array[Mobilis::Base::RealizedNode] services) -> Hash[String, untyped]
     def write_dc_helper: (String filename, String env_name) -> void
     def write_gitignore: () -> void
     def write_readme: () -> void
-    def grafana_readme_section: () -> String
-    def pgadmin_readme_section: () -> String
     def commit_all: (String message) -> untyped
     def setup_plugins: () -> Array[Mobilis::Base::Plugin | Mobilis::Base::RealizedNodePlugin]
     def run_plugin_hooks: (Symbol hook) -> Array[Mobilis::Base::Plugin | Mobilis::Base::RealizedNodePlugin]

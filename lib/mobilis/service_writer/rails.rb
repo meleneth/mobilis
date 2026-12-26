@@ -4,9 +4,9 @@ module Mobilis
   module ServiceWriter
     class Rails < Mobilis::Base::ServiceWriter
       def self.generator_capabilities
-        Mobilis::GeneratorCapabilities.local_only(
-          "The Rails writer invokes Docker to run rails new, Bundler, and framework generators."
-        )
+        # The browser runs the real AppGenerator; config nodes declare which
+        # host-dependent Rails features make a specific project incompatible.
+        Mobilis::GeneratorCapabilities.browser
       end
 
       def write_scaffold
@@ -27,6 +27,10 @@ module Mobilis
       # itself must not create a nested repository.
       def after_write
         @manifest.commit_all("add Rails project #{@realized_node.name}")
+      end
+
+      def write_in_browser
+        write { write_browser }
       end
 
       def write_browser

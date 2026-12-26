@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class S3Storage < Mobilis::Base::ImageForm
+      Mobilis::Node::S3Storage.realized_class = self
+
       S3_PORT = 8333
       FILER_PORT = 8888
       MASTER_PORT = 9333

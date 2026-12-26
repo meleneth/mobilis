@@ -166,34 +166,7 @@ module Mobilis
     end
 
     def build_realized_node(config_node)
-      case config_node
-      when Mobilis::Node::FastAPI then Mobilis::Realized::FastAPI.new(self, config_node)
-      when Mobilis::Node::Airflow then Mobilis::Realized::Airflow.new(self, config_node)
-      when Mobilis::Node::CppUDP then Mobilis::Realized::CppUDP.new(self, config_node)
-      when Mobilis::Node::CppHTTP then Mobilis::Realized::CppHTTP.new(self, config_node)
-      when Mobilis::Node::GoHTTP then Mobilis::Realized::GoHTTP.new(self, config_node)
-      when Mobilis::Node::Envoy then Mobilis::Realized::Envoy.new(self, config_node)
-      when Mobilis::Node::Grafbase then Mobilis::Realized::Grafbase.new(self, config_node)
-      when Mobilis::Node::Localstack then Mobilis::Realized::Localstack.new(self, config_node)
-      when Mobilis::Node::PostgreSQL then Mobilis::Realized::PostgreSQL.new(self, config_node)
-      when Mobilis::Node::Cassandra then Mobilis::Realized::Cassandra.new(self, config_node)
-      when Mobilis::Node::Pgadmin then Mobilis::Realized::Pgadmin.new(self, config_node)
-      when Mobilis::Node::MySQL then Mobilis::Realized::MySQL.new(self, config_node)
-      when Mobilis::Node::OtelCollector then Mobilis::Realized::OtelCollector.new(self, config_node)
-      when Mobilis::Node::Jaeger then Mobilis::Realized::Jaeger.new(self, config_node)
-      when Mobilis::Node::Prometheus then Mobilis::Realized::Prometheus.new(self, config_node)
-      when Mobilis::Node::Grafana then Mobilis::Realized::Grafana.new(self, config_node)
-      when Mobilis::Node::Loki then Mobilis::Realized::Loki.new(self, config_node)
-      when Mobilis::Node::Alloy then Mobilis::Realized::Alloy.new(self, config_node)
-      when Mobilis::Node::Flask then Mobilis::Realized::Flask.new(self, config_node)
-      when Mobilis::Node::Rack then Mobilis::Realized::Rack.new(self, config_node)
-      when Mobilis::Node::Rails then Mobilis::Realized::Rails.new(self, config_node)
-      when Mobilis::Node::Redis then Mobilis::Realized::Redis.new(self, config_node)
-      when Mobilis::Node::S3Storage then Mobilis::Realized::S3Storage.new(self, config_node)
-      when Mobilis::Node::GoAws then Mobilis::Realized::GoAws.new(self, config_node)
-      when Mobilis::Node::GooglePubSub then Mobilis::Realized::GooglePubSub.new(self, config_node)
-      when Mobilis::Node::Kafka then Mobilis::Realized::Kafka.new(self, config_node)
-      end
+      config_node.realize(self)
     end
   end
 end

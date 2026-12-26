@@ -4,6 +4,10 @@ module Mobilis
   module Model
     module Rails
       class Model
+        def requires_host_execution?
+          true
+        end
+
         attr_reader :name, :fields, :filterable_fields
         attr_accessor :api_exposed, :generate_model
 

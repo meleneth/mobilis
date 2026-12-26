@@ -58,11 +58,12 @@ module Mobilis
   module Realized
     class HTTPApplication < Mobilis::Base::BuildForm
       def config_node: () -> (Mobilis::Node::FastAPI | Mobilis::Node::GoHTTP)
-      attr_reader database: Mobilis::Realized::PostgreSQL?
-      attr_reader collector: Mobilis::Realized::OtelCollector?
+      def database: () -> Mobilis::Realized::PostgreSQL?
+      def collector: () -> Mobilis::Realized::OtelCollector?
       def initialize: (Mobilis::RealizedEnv env, Mobilis::Node::FastAPI | Mobilis::Node::GoHTTP node) -> void
       def exposed_port_no: () -> Integer
       def after_all_nodes_realized: () -> untyped
+      def register_http_connection: (Symbol role, Mobilis::Base::RealizedNode provider, description: String) -> Mobilis::Base::RealizedNode
       def otel_enabled?: () -> bool
     end
     class FastAPI < HTTPApplication

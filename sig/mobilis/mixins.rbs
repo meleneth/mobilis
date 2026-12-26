@@ -27,6 +27,7 @@ module Mobilis
 
     module Plugin
       module HasPluginEvents
+        def create_browser_builder_images: () -> untyped
         def create_builder_images: () -> untyped
         def generate_per_node_plugins: () -> untyped
         def create_additional_services: () -> untyped
@@ -40,6 +41,24 @@ module Mobilis
     end
 
     module RealizedNode
+      module HasDevcontainer
+        def devcontainer_workspace: () -> String?
+        def devcontainer_customizations: () -> Hash[String, untyped]
+        def devcontainer_tmpfs: () -> Array[String]
+      end
+
+      module HasKubernetes
+        def compose_volumes: () -> Mobilis::Compose::Volume
+        def kubernetes_ports: () -> Array[Integer]
+        def kubernetes_port_name: (Integer port) -> String
+        def kubernetes_target_port: (Integer port) -> Integer
+        def configure_kubernetes_environment: (Hash[String, String?] values, String root) -> void
+        def kubernetes_bindings: () -> Hash[String, String]
+        def kubernetes_config_content: (Mobilis::Kubernetes::Universe universe, String file) -> String
+        def kubernetes_pod_spec: () -> Hash[String, Mobilis::data_value]
+        def kubernetes_resources: (Mobilis::Kubernetes::Universe universe) { (String api, String kind, String name, untyped spec, service: String) -> Hash[String, untyped] } -> Array[Hash[String, untyped]]
+      end
+
       module HasCommand
         def compose: () -> Mobilis::AutoVivify
         def command_override: () -> untyped

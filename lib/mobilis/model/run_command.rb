@@ -3,6 +3,10 @@
 module Mobilis
   module Model
     class RunCommand
+      def requires_host_execution?
+        true
+      end
+
       attr_reader :command, :commit_message
 
       def initialize(command, commit_message)

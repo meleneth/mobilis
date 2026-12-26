@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class Rack < Mobilis::Base::BuildForm
+      Mobilis::Node::Rack.realized_class = self
+
       INTERNAL_PORT = 9292
 
       def initialize(realized_env, config_node)

@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class CppHTTP < HTTPApplication
+      Mobilis::Node::CppHTTP.realized_class = self
+
       def initialize(env, node)
         super
         set_healthcheck_command("curl --fail --silent --max-time 4 http://127.0.0.1:#{exposed_port_no}/ready")

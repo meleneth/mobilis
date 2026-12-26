@@ -108,7 +108,7 @@ module Mobilis
             next unless target.is_a?(Mobilis::Base::Node)
 
             relationship = source_relationship(service, target)
-            add_edge(results, from, nodes_by_service_id[target.id], explicit_relationship(dependency), relationship)
+            add_edge(results, from, nodes_by_service_id[target.id], explicit_relationship(dependency, target), relationship)
           end
 
           reference_targets(service).each do |slot, target|
@@ -166,12 +166,9 @@ module Mobilis
         end
       end
 
-      def explicit_relationship(dependency)
+      def explicit_relationship(dependency, target)
         return "route" if dependency[:http_route]
-        return "Pub/Sub" if dependency[:pubsub_publish] || dependency[:pubsub_subscribe]
-        return "Kafka" if dependency[:kafka_publish] || dependency[:kafka_subscribe]
-
-        nil
+        target.connection_label(dependency)
       end
 
       def find_service(name)

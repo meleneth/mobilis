@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class CppUDP < Mobilis::Base::BuildForm
+      Mobilis::Node::CppUDP.realized_class = self
+
       def initialize(env, node)
         super
         @has_service_dir = true

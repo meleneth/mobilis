@@ -3,9 +3,16 @@
 module Mobilis
   module Realized
     class PostgreSQL < SQLDatabase
+      Mobilis::Node::PostgreSQL.realized_class = self
+
       INTERNAL_PORT_NO = 5432
       include Mobilis::PrettyPrint::PrettyPrintable
       attr_reader :env_db_url
+
+      def configure_http_application(consumer)
+        consumer.register_http_connection(:database, self, description: "PostgreSQL connection")
+        consumer.add_compose_aliased_var("DATABASE_URL", "#{consumer.name}_database_url", url)
+      end
 
       def initialize(realized_env, config_node)
         super(realized_env, config_node, Mobilis::ContainerVersions::POSTGRES)

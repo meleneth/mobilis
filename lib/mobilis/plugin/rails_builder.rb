@@ -14,6 +14,14 @@ module Mobilis
         directory_service.chdir_generate
       end
 
+      def create_browser_builder_images
+        directory_service.mkdir_rails_builder
+        directory_service.chdir_rails_builder
+        create_rails_builder_dockerfile
+        directory_service.chdir_generate
+        manifest.commit_all("Add rails builder Dockerfile")
+      end
+
       def rails_builder_image
         "#{username}/rails-builder"
       end

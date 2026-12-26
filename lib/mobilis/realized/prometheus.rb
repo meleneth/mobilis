@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class Prometheus < Mobilis::Base::ImageForm
+      Mobilis::Node::Prometheus.realized_class = self
+
       def initialize(realized_env, config_node)
         super(realized_env, config_node, Mobilis::ContainerVersions::PROMETHEUS)
 

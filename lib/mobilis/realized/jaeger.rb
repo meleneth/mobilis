@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class Jaeger < Mobilis::Base::ImageForm
+      Mobilis::Node::Jaeger.realized_class = self
+
       attr_reader :jaeger_endpoint
 
       def initialize(realized_env, config_node)
@@ -15,6 +17,14 @@ module Mobilis
         @has_service_dir = false
         register_external_port(exposed_port_no, "#{name}_WEB_PORT",
                                "#{name} web interface port")
+      end
+
+      def kubernetes_ports
+        (super + [4317]).uniq
+      end
+
+      def kubernetes_port_name(port)
+        port == 4317 ? "grpc-otlp" : super
       end
 
       def exposed_port_no

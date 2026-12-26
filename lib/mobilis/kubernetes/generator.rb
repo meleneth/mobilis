@@ -66,7 +66,9 @@ module Mobilis
         universe.services.each do |node|
           configs, volumes, mounts = configuration_for(universe, node)
           resources.concat(configs)
-          resources.concat(alloy_rbac(universe, node)) if node.is_a?(Mobilis::Realized::Alloy)
+          resources.concat(node.kubernetes_resources(universe) do |api, kind, name, spec, service:|
+            resource(universe, api, kind, name, spec, service: service)
+          end)
           ports = ports_for(node)
           unless ports.empty?
             resources << resource(universe, "v1", "Service", node.name,
@@ -89,7 +91,7 @@ module Mobilis
           groups = node.storage_requirements.filter_map { |storage| storage[:fs_group] }.uniq
           raise ArgumentError, "Conflicting storage groups for #{node.name}" if groups.size > 1
           pod_spec["securityContext"] = {"fsGroup" => groups.first} unless groups.empty?
-          pod_spec["serviceAccountName"] = node.name if node.is_a?(Mobilis::Realized::Alloy)
+          pod_spec.merge!(node.kubernetes_pod_spec)
           template = {"metadata" => {"labels" => universe.labels(node.name),
                                      "annotations" => {"readiness.status.sidecar.istio.io/periodSeconds" => "30", "mobilis.io/config-digest" => Digest::SHA256.hexdigest(JSON.generate(configs))}},
                       "spec" => pod_spec}
@@ -114,32 +116,15 @@ module Mobilis
       end
 
       def ports_for(node)
-        # @type var ports: Array[Integer]
-        ports = []
-        if node.respond_to?(:exposed_port_no)
-          exposed = node.public_send(:exposed_port_no)
-          ports << exposed if exposed.is_a?(Integer)
-        end
-        if node.respond_to?(:internal_port_no)
-          internal = node.public_send(:internal_port_no)
-          ports << internal if internal.is_a?(Integer)
-        end
-        ports.concat([4317, 4318, 9464]) if node.is_a?(Mobilis::Realized::OtelCollector)
-        ports << 4317 if node.is_a?(Mobilis::Realized::Jaeger)
-        ports.uniq
+        node.kubernetes_ports
       end
 
       def port_name(node, port)
-        return "grpc-otlp" if port == 4317 && [Mobilis::Realized::OtelCollector, Mobilis::Realized::Jaeger].any? { |klass| node.is_a?(klass) }
-        return "tcp-#{port}" if node.is_a?(Mobilis::Realized::SQLDatabase)
-
-        "http-#{port}"
+        node.kubernetes_port_name(port)
       end
 
       def target_port_for(node, port)
-        # Rails's generated image runs Thruster as an unprivileged user. Keep
-        # the image entrypoint (including db:prepare) and internal Service URL.
-        (node.is_a?(Mobilis::Realized::Rails) && port == 80) ? 8080 : port
+        node.kubernetes_target_port(port)
       end
 
       def environment_for(node)
@@ -150,19 +135,9 @@ module Mobilis
             raise ArgumentError, "Unresolved environment alias: #{var.envfile_name}" unless source
             value = source.value
           end
-          [var.key, value.to_s]
+          [var.key.to_s, value.to_s]
         end
-        if node.is_a?(Mobilis::Realized::Rails)
-          master_key = File.join(root, node.name, "config", "master.key")
-          values["RAILS_MASTER_KEY"] ||= File.read(master_key).strip if File.file?(master_key)
-          values["RAILS_ENV"] = node.environment
-          values["RAILS_LOG_TO_STDOUT"] = "true"
-          values["RAILS_SERVE_STATIC_FILES"] = "true"
-          values["THRUSTER_HTTP_PORT"] = "8080"
-          collectors = node.connected_nodes(Mobilis::Realized::OtelCollector)
-          raise ArgumentError, "Rails supports one OTEL Collector connection" if collectors.size > 1
-          values["OTEL_EXPORTER_OTLP_ENDPOINT"] = collectors.first.internal_url if collectors.first
-        end
+        node.configure_kubernetes_environment(values, root)
         values.sort.map do |name, value|
           {"name" => name.to_s, "value" => value.nil? ? "" : value.to_s}
         end
@@ -190,8 +165,7 @@ module Mobilis
           mounts << {"name" => volume_name, "mountPath" => storage.fetch(:path)}
         end
         # Declared state replaces Compose data binds. Configuration stays embedded.
-        bindings = node.compose_volumes.data.dup
-        bindings.delete("/var/run/docker.sock") if node.is_a?(Mobilis::Realized::Alloy)
+        bindings = node.kubernetes_bindings
         bindings.each_with_index do |(source, destination), index|
           destination = destination.delete_suffix(":ro")
           next if node.storage_requirements.any? { |storage| storage[:path] == destination }
@@ -219,8 +193,7 @@ module Mobilis
           end
           items = files.map.with_index do |file, file_index|
             key = "v#{index}-#{file_index}"
-            content = File.read(file)
-            content = alloy_config(universe, node) if node.is_a?(Mobilis::Realized::Alloy)
+            content = node.kubernetes_config_content(universe, file)
             data[key] = content
             {"key" => key, "path" => File.directory?(path) ? file.delete_prefix(path + "/") : File.basename(file)}
           end
@@ -236,56 +209,6 @@ module Mobilis
           configs << config
         end
         [configs, volumes, mounts]
-      end
-
-      def alloy_config(universe, node)
-        raise ArgumentError, "Alloy requires a connected Loki service" unless node.loki
-        <<~ALLOY
-          discovery.kubernetes "pods" {
-            role = "pod"
-            namespaces { names = ["#{universe.namespace}"] }
-            selectors {
-              role = "pod"
-              label = "app.kubernetes.io/managed-by=mobilis"
-            }
-          }
-          discovery.relabel "pods" {
-            targets = discovery.kubernetes.pods.targets
-            rule {
-              source_labels = ["__meta_kubernetes_pod_label_mobilis_io_service"]
-              target_label = "service"
-            }
-            rule {
-              source_labels = ["__meta_kubernetes_pod_label_mobilis_io_service"]
-              target_label = "service_name"
-            }
-            rule {
-              source_labels = ["__meta_kubernetes_namespace"]
-              target_label = "namespace"
-            }
-            rule {
-              source_labels = ["__meta_kubernetes_pod_container_name"]
-              target_label = "container"
-            }
-          }
-          loki.source.kubernetes "pods" {
-            targets = discovery.relabel.pods.output
-            forward_to = [loki.write.default.receiver]
-          }
-          loki.write "default" {
-            endpoint { url = "http://#{node.loki.name}:3100/loki/api/v1/push" }
-          }
-        ALLOY
-      end
-
-      def alloy_rbac(universe, node)
-        account = resource(universe, "v1", "ServiceAccount", node.name, nil, service: node.name)
-        role = resource(universe, "rbac.authorization.k8s.io/v1", "Role", node.name, nil, service: node.name)
-        role["rules"] = [{"apiGroups" => [""], "resources" => ["pods", "pods/log"], "verbs" => ["get", "list", "watch"]}]
-        binding = resource(universe, "rbac.authorization.k8s.io/v1", "RoleBinding", node.name, nil, service: node.name)
-        binding["subjects"] = [{"kind" => "ServiceAccount", "name" => node.name, "namespace" => universe.namespace}]
-        binding["roleRef"] = {"apiGroup" => "rbac.authorization.k8s.io", "kind" => "Role", "name" => node.name}
-        [account, role, binding]
       end
 
       def istio_resources(universe)

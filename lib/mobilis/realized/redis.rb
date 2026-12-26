@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class Redis < SQLDatabase
+      Mobilis::Node::Redis.realized_class = self
+
       INTERNAL_PORT_NO = 6379
       include Mobilis::PrettyPrint::PrettyPrintable
       attr_reader :redis_url
@@ -16,6 +18,10 @@ module Mobilis
         set_compose_image(Mobilis::ContainerVersions::REDIS)
         set_healthcheck_command("redis-cli ping")
         declare_storage("data", "/data")
+      end
+
+      # Redis is not a relational database connection for an HTTP application.
+      def configure_http_application(_consumer)
       end
 
       def url

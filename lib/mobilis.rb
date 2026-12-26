@@ -25,6 +25,8 @@ require "mobilis/mixins/node/has_models"
 require "mobilis/mixins/node/has_scripts"
 
 require "mobilis/mixins/plugin/has_plugin_events"
+require "mobilis/mixins/realized_node/has_devcontainer"
+require "mobilis/mixins/realized_node/has_kubernetes"
 require "mobilis/mixins/realized_node/has_command"
 require "mobilis/mixins/realized_node/has_compose"
 require "mobilis/mixins/realized_node/has_depends_on"

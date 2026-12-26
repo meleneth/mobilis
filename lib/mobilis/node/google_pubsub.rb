@@ -57,6 +57,22 @@ module Mobilis
         [publishes.uniq, consumes.uniq]
       end
 
+      def connect_from(consumer, force_skip_health_checks:, publish:, subscribe:)
+        publishes, consumes = validate_connection!(publish: publish, subscribe: subscribe)
+        if consumer.extra_depends_on.any? { |dependency| dependency[:target] == self }
+          raise ArgumentError, "Declare Pub/Sub publish and subscribe roles in one connect call"
+        end
+
+        edge = consumer.has_extra_depends_on(self, force_skip_health_checks: force_skip_health_checks)
+        edge[:pubsub_publish] = publishes
+        edge[:pubsub_subscribe] = consumes
+        edge
+      end
+
+      def connection_label(dependency)
+        "Pub/Sub" if dependency[:pubsub_publish] || dependency[:pubsub_subscribe]
+      end
+
       def to_h
         super.merge(project_id: project_id, topics: topics, subscriptions: subscriptions, publish_port: publish_port)
       end

@@ -13,19 +13,13 @@ module Mobilis
 
     def initialize(system, suppress_plugins: false, directory_service: Mobilis::Services::Directory.new)
       @system = system
-      generated_broker_names = system.config_nodes.values.flat_map do |node|
-        next [] unless node.is_a?(Mobilis::Node::Kafka)
-
-        ["#{node.name}-topics", *(2..node.brokers).map { |index| "#{node.name}-#{index}" }]
-      end
+      generated_names = system.config_nodes.values.flat_map(&:additional_service_names)
       declared_names = system.config_nodes.values.map(&:name)
-      duplicates = generated_broker_names.select do |name|
-        declared_names.include?(name) || generated_broker_names.count(name) > 1
+      duplicates = generated_names.select do |name|
+        declared_names.include?(name) || generated_names.count(name) > 1
       end.uniq
-      raise ArgumentError, "Kafka broker service names collide: #{duplicates.join(', ')}" unless duplicates.empty?
-      if system.kubernetes_deployment && system.config_nodes.values.any? { |node| node.is_a?(Mobilis::Node::Kafka) && node.brokers > 1 }
-        raise ArgumentError, "Multi-broker Kafka generation currently supports Docker Compose, not Kubernetes"
-      end
+      raise ArgumentError, "Generated service names collide: #{duplicates.join(', ')}" unless duplicates.empty?
+      system.each_config_node(&:validate_kubernetes!) if system.kubernetes_deployment
       @directory_service = directory_service
       port_allocator = Mobilis::RealizedEnv::PortAllocator.new(system.starting_port, reservation_count: environments.length)
       @realized_envs = environments.map do |env|
@@ -156,18 +150,18 @@ module Mobilis
 
     def write_devcontainer
       directory_service.chdir_generate
-      rails_services = devcontainer_rails_services
-      return false if rails_services.empty?
+      services = devcontainer_services
+      return false if services.empty?
 
       FileUtils.mkdir_p(".devcontainer")
 
-      first_service = rails_services.first
+      first_service = services.first
       File.write(".devcontainer/devcontainer.json",
                  "#{JSON.pretty_generate(devcontainer_config(first_service, "development"))}\n")
       Mobilis::YAMLWriter.write_yaml(".devcontainer/devcontainer-overrides.yml",
-                                     devcontainer_overrides(rails_services))
+                                     devcontainer_overrides(services))
 
-      rails_services.each do |service|
+      services.each do |service|
         FileUtils.mkdir_p(".devcontainer/#{service.name}-test")
         File.write(".devcontainer/#{service.name}-test/devcontainer.json",
                    "#{JSON.pretty_generate(devcontainer_config(service, "test", nested: true))}\n")
@@ -175,11 +169,8 @@ module Mobilis
       true
     end
 
-    def devcontainer_rails_services
-      realized_production_env.realized_nodes
-                             .filter_map do |node|
-        node if node.is_a?(Mobilis::Realized::Rails)
-      end
+    def devcontainer_services
+      realized_production_env.realized_nodes.select(&:devcontainer_workspace)
     end
 
     def devcontainer_config(service, env, nested: false)
@@ -189,10 +180,11 @@ module Mobilis
         "initializeCommand" => devcontainer_initialize_command(env),
         "dockerComposeFile" => devcontainer_compose_files(env, nested: nested),
         "service" => service.name,
-        "workspaceFolder" => "/rails",
+        "workspaceFolder" => service.devcontainer_workspace,
         "shutdownAction" => "stopCompose"
       }
-      config["customizations"] = devcontainer_customizations if env == "test"
+      customizations = service.devcontainer_customizations
+      config["customizations"] = customizations if env == "test" && !customizations.empty?
       config
     end
 
@@ -221,32 +213,15 @@ module Mobilis
             service.name,
             {
             "volumes" => [
-              "../#{service.name}:/rails:cached"
+              "../#{service.name}:#{service.devcontainer_workspace}:cached"
             ],
-            "tmpfs" => [
-              "/rails/tmp/pids"
-            ]
+            "tmpfs" => service.devcontainer_tmpfs
             }
           ]
         end
       }
     end
 
-    def devcontainer_customizations
-      {
-        "vscode" => {
-          "extensions" => [
-            "Shopify.ruby-lsp"
-          ],
-          "settings" => {
-            "rubyLsp.formatter" => "auto",
-            "editor.formatOnSave" => true,
-            "files.trimTrailingWhitespace" => true,
-            "files.insertFinalNewline" => true
-          }
-        }
-      }
-    end
 
     def write_dc_helper(filename, env_name)
       File.write(filename, <<~HERE)
@@ -295,8 +270,7 @@ module Mobilis
 
         #{realized_envs.flat_map { |env| env.realized_nodes.flat_map { |node| node.envfile_vars.data.filter_map { |var| "- #{env.environment} `#{var.envfile_name}=#{var.value}`" if var.envfile_name&.end_with?("_PORT") } } }.join("\n")}
 
-        #{grafana_readme_section}
-        #{pgadmin_readme_section}
+        #{realized_production_env.realized_nodes.map(&:readme_section).reject(&:empty?).uniq.join("\n")}
         #{kubernetes_readme_section}
       MARKDOWN
     end
@@ -325,36 +299,6 @@ module Mobilis
         Resources use `mobilis.io/project=#{system.meta_project_name}` and `mobilis.io/environment` labels.
         Mobilis generates once; subsequent lifecycle and artifact changes belong to standard tooling.
         Generated configuration is mounted as files. No Kubernetes Secrets are generated.
-      MARKDOWN
-    end
-
-    def grafana_readme_section
-      return "" unless realized_production_env.realized_nodes.any? { |node| node.is_a?(Mobilis::Realized::Grafana) }
-
-      <<~MARKDOWN
-        ## Grafana
-
-        Grafana is generated with a non-default admin password so the demo does not force an initial password change.
-
-        - Username: `#{Mobilis::Realized::Grafana::ADMIN_USER}`
-        - Password: `#{Mobilis::Realized::Grafana::ADMIN_PASSWORD}`
-
-        The password is for generated local/demo environments only. Change it before using the generated project for anything sensitive.
-      MARKDOWN
-    end
-
-    def pgadmin_readme_section
-      return "" unless realized_production_env.realized_nodes.any? { |node| node.is_a?(Mobilis::Realized::Pgadmin) }
-
-      <<~MARKDOWN
-        ## pgAdmin
-
-        pgAdmin is generated with local/demo admin credentials and preloaded PostgreSQL server definitions.
-
-        - Username: `#{Mobilis::Realized::Pgadmin::ADMIN_EMAIL}`
-        - Password: `#{Mobilis::Realized::Pgadmin::ADMIN_PASSWORD}`
-
-        The password is for generated local/demo environments only. Change it before using the generated project for anything sensitive.
       MARKDOWN
     end
 

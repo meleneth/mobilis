@@ -8,6 +8,9 @@ module Mobilis
         def create_builder_images
         end
 
+        def create_browser_builder_images
+        end
+
         def generate_per_node_plugins
         end
 

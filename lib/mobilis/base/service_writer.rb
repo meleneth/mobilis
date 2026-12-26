@@ -38,6 +38,10 @@ module Mobilis
         end
       end
 
+      def write_in_browser
+        write
+      end
+
       def write_scaffold
         raise "ServiceWriter must implement #write_scaffold"
       end

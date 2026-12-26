@@ -38,7 +38,7 @@ RSpec.describe "Google Pub/Sub emulator topology" do
     expect { dsl.connect(from: consumer, to: broker) }.to raise_error(ArgumentError, /publish:/)
     expect { dsl.connect(from: consumer, to: broker, subscribe: "missing") }.to raise_error(ArgumentError, /Undeclared/)
     expect { dsl.connect(from: consumer, to: broker, publish: "missing") }.to raise_error(ArgumentError, /Undeclared/)
-    expect { dsl.connect(from: consumer, to: dsl.postgres("db"), publish: "requests") }.to raise_error(ArgumentError, /Google Pub\/Sub/)
+    expect { dsl.connect(from: consumer, to: dsl.postgres("db"), publish: "requests") }.to raise_error(ArgumentError, /require a messaging target/)
   end
 
   it "generates official emulator Compose configuration and scoped consumer variables" do

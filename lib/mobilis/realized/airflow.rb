@@ -3,6 +3,8 @@
 module Mobilis
   module Realized
     class Airflow < Mobilis::Base::BuildForm
+      Mobilis::Node::Airflow.realized_class = self
+
       COMPONENTS = {"" => "api-server", "-scheduler" => "scheduler",
                     "-dag-processor" => "dag-processor", "-worker" => "celery worker",
                     "-triggerer" => "triggerer"}.freeze

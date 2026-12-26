@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-load File.expand_path("../../scripts/regress_examples", __dir__)
+load File.expand_path("../scripts/regress_examples", __dir__)
 
 RSpec.describe ExampleRegression do
   let(:runner) { described_class.allocate }
