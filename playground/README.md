@@ -27,9 +27,9 @@ the independently packaged Mobilis application artifact. Once those assets load,
 authored source stays local and generation requires no outbound requests.
 
 For a host build, run `npm ci`, install the isolated `playground/Gemfile`,
-then set `DIESL_LIB_DIR` and `CARBN_LIB_DIR` to the `lib/` paths of checkouts
+then set `DIESL_LIB_DIR`, `CARBN_LIB_DIR`, and `GAST_LIB_DIR` to the `lib/` paths of checkouts
 at the pinned revisions in `Dockerfile.playground` before running
-`playground/scripts/build`. Docker Compose resolves and verifies both pinned
+`playground/scripts/build`. Docker Compose resolves and verifies the pinned
 Git revisions automatically. Serve `playground/public/` over HTTP; browsers
 do not allow the WASM application to boot reliably from `file://` URLs.
 

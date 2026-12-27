@@ -77,15 +77,17 @@ staging_dir="$(mktemp -d)"
 trap 'rm -rf "${staging_dir}"' EXIT
 mkdir -p "${staging_dir}/src/playground" "${staging_dir}/src/generator_compatibility" "${staging_dir}/gems"
 cp -R "${repository_dir}/lib" "${staging_dir}/src/lib"
-# Diesl and Carbn execute as ordinary pure-Ruby sources in the WASM app.
+# Diesl, Carbn and GAST execute as ordinary Ruby sources in the WASM app.
 # Build inputs must explicitly provide exact, pinned checkouts.
 diesl_lib="${DIESL_LIB_DIR:-}"
 carbn_lib="${CARBN_LIB_DIR:-}"
-if [[ ! -f "${diesl_lib}/diesl.rb" || ! -f "${carbn_lib}/carbn.rb" ]]; then
-  echo "Diesl and Carbn source paths required: set DIESL_LIB_DIR and CARBN_LIB_DIR" >&2
+gast_lib="${GAST_LIB_DIR:-}"
+if [[ ! -f "${diesl_lib}/diesl.rb" || ! -f "${carbn_lib}/carbn.rb" || ! -f "${gast_lib}/gast.rb" ]]; then
+  echo "Diesl, Carbn and GAST source paths required: set DIESL_LIB_DIR, CARBN_LIB_DIR and GAST_LIB_DIR" >&2
   exit 1
 fi
 cp -R "${dast_path}/lib/." "${staging_dir}/src/lib/"
+cp -R "${gast_lib}/." "${staging_dir}/src/lib/"
 cp -R "${diesl_lib}/." "${staging_dir}/src/lib/"
 cp -R "${carbn_lib}/." "${staging_dir}/src/lib/"
 # Serialize the *actual* Diesl workspace block as a browser ESM module.
@@ -111,7 +113,7 @@ ruby scripts/build_application.rb "${staging_dir}" public
 ruby -rjson -e '
   manifest = JSON.parse(File.read(ARGV.fetch(0)))
   paths = manifest.fetch("filesystem").fetch("files").map { |entry| entry.fetch("path") }
-  %w[src/lib/dast.rb src/lib/diesl.rb src/lib/carbn.rb src/lib/mobilis/browser/diesl_editor.rb].each do |path|
+  %w[src/lib/dast.rb src/lib/gast.rb src/lib/diesl.rb src/lib/carbn.rb src/lib/mobilis/browser/diesl_editor.rb].each do |path|
     abort "Browser application is missing required library: #{path}" unless paths.include?(path)
   end
 ' public/mobilis-app-manifest.json

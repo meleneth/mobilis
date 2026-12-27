@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "gast"
 
 module Mobilis
   module Model
@@ -70,12 +71,11 @@ module Mobilis
             end
           RUBY
           "lib/#{entrypoint}.rb" => "#{implementation.join("\n")}\n",
-          "Gemfile" => <<~RUBY,
+          "Gemfile" => GAST.build {
             source "https://rubygems.org"
-
             gemspec
             gem "rspec", "~> 3.13"
-          RUBY
+          }.to_source,
           ".rspec" => "--require spec_helper\n--format documentation\n",
           "spec/spec_helper.rb" => <<~RUBY,
             # frozen_string_literal: true

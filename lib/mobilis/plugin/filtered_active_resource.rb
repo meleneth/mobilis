@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "gast"
 
 module Mobilis
   module Plugin
@@ -67,7 +68,8 @@ module Mobilis
         rails_builder = @manifest.plugin_for(Mobilis::Plugin::RailsBuilder)
         raise "RailsBuilder plugin is required to install ActiveResource" unless rails_builder.is_a?(Mobilis::Plugin::RailsBuilder)
 
-        rails_builder.container_run_for(realized_node, "bundle add activeresource --require active_resource")
+        GAST.edit_file("Gemfile") { gem "activeresource", require: "active_resource" }
+        rails_builder.container_run_for(realized_node, "bundle install")
       end
 
       def patch_provider_models(realized_node)

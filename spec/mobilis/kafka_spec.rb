@@ -173,7 +173,7 @@ RSpec.describe "Kafka generation" do
                                                       {topic: "fills", group: "audit"}])
     loaded = Mobilis::System.from_json(system.to_json)
     reporter = loaded.config_nodes.values.find { |node| node.name == "reporter" }
-    expect(reporter.models.grep(Mobilis::Model::RubyGem).map(&:gemfile_line)).to include('gem "rdkafka", "= 0.29.0"')
+    expect(reporter.models.grep(Mobilis::Model::RubyGem).map { |model| [model.name, model.version] }).to include(["rdkafka", "= 0.29.0"])
     env = Mobilis::RealizedEnv.new(loaded, Mobilis::ExecutionEnvironment.new(:test))
     realized = env.realized_node_by_name("reporter")
     Dir.mktmpdir do |dir|

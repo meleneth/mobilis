@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "gast"
+
 module Mobilis
   module Plugin
     # This plugin exists to deal with rails prod needing 3 extra db isntances by default
@@ -20,7 +22,7 @@ module Mobilis
         return unless realized_node.config_node.rspec_enabled?
 
         directory_service.chdir_project(realized_node)
-        rails_builder.container_run_for(realized_node, "bundle add rspec-rails --group \"development,test\"")
+        GAST.edit_file("Gemfile") { gem "rspec-rails", group: [:development, :test] }
         rails_builder.container_run_for(
           realized_node,
           "/bin/bash -lc \"bundle install && bundle exec rails generate rspec:install\""

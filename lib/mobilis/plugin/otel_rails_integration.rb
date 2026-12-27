@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "gast"
+
 module Mobilis
   module Plugin
     # This plugin creates rails models defined on rails services
@@ -13,10 +15,12 @@ module Mobilis
 
       def hook_after_services_written
         directory_service.chdir_project(realized_node)
-        rails_builder.container_run_for(
-          realized_node,
-          "bundle add opentelemetry-sdk opentelemetry-instrumentation-all opentelemetry-exporter-otlp"
-        )
+        GAST.edit_file("Gemfile") do
+          gem "opentelemetry-sdk"
+          gem "opentelemetry-instrumentation-all"
+          gem "opentelemetry-exporter-otlp"
+        end
+        rails_builder.container_run_for(realized_node, "bundle install")
         write_instrumentation_rb
         write_opentelemetry_initializer
         write_structured_logging_initializer

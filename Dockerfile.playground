@@ -39,7 +39,10 @@ RUN git clone --quiet https://github.com/meleneth/diesl.git /opt/diesl \
   && test "$(git rev-parse HEAD)" = "4e8c26178a54307e6d3c69d46244637152dd30d7"
 RUN ruby -I/opt/diesl/lib -I/opt/carbn/lib -r diesl -r carbn -e \
   'abort "Diesl/Carbn API mismatch" unless Diesl::Editor.respond_to?(:define) && Carbn::Graph.respond_to?(:define) && Carbn::Store.respond_to?(:new)'
-ENV DIESL_LIB_DIR=/opt/diesl/lib CARBN_LIB_DIR=/opt/carbn/lib
+RUN git clone --quiet https://github.com/meleneth/gast.git /opt/gast \
+  && cd /opt/gast && git checkout --quiet b72bf836bdfa89c71ac5250868976f351623161d \
+  && test "$(git rev-parse HEAD)" = "b72bf836bdfa89c71ac5250868976f351623161d"
+ENV DIESL_LIB_DIR=/opt/diesl/lib CARBN_LIB_DIR=/opt/carbn/lib GAST_LIB_DIR=/opt/gast/lib
 
 COPY lib ./lib
 COPY scripts ./scripts

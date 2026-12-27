@@ -34,6 +34,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "activesupport"
   spec.add_dependency "awesome_print"
   spec.add_dependency "dast", "~> 0.1.0"
+  spec.add_dependency "gast", "~> 0.1.0"
   spec.add_dependency "git"
   spec.add_dependency "optimist"
   spec.add_dependency "pastel"

@@ -31,6 +31,14 @@ GIT
       tomlrb (~> 2.0)
       tty-prompt (~> 0.23)
 
+GIT
+  remote: https://github.com/meleneth/gast.git
+  revision: b72bf836bdfa89c71ac5250868976f351623161d
+  ref: b72bf836bdfa89c71ac5250868976f351623161d
+  specs:
+    gast (0.1.0)
+      prism (>= 1.7, < 3)
+
 PATH
   remote: .
   specs:
@@ -38,6 +46,7 @@ PATH
       activesupport
       awesome_print
       dast (~> 0.1.0)
+      gast (~> 0.1.0)
       git
       optimist
       pastel
@@ -359,6 +368,7 @@ DEPENDENCIES
   factory_bot (~> 6.5.1)
   feral!
   foreman (~> 0.90.0)
+  gast!
   git (~> 3.0.0)
   haml (~> 6.4)
   mobilis!

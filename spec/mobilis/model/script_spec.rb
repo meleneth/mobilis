@@ -14,11 +14,9 @@ RSpec.describe Mobilis::Model::Script do
       config_node.add_gem("retroui-rails", git: "https://github.com/meleneth/retroui-rails.git")
 
       expect(config_node.models[0]).to be_a(Mobilis::Model::RubyGem)
-      expect(config_node.models[0].bundle_add_args).to eq([
-                                                            "retroui-rails",
-                                                            "--git",
-                                                            "https://github.com/meleneth/retroui-rails.git"
-                                                          ])
+      dependency = config_node.models[0]
+      expect(GAST.build { |file| dependency.declare_in(file) }.to_source).
+        to eq('gem "retroui-rails", git: "https://github.com/meleneth/retroui-rails.git"' + "\n")
     end
   end
 end

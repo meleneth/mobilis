@@ -38,3 +38,4 @@ gem "dast", git: "https://github.com/meleneth/dast.git", ref: "b272c23a854d6a072
 # Native C++ example generation; browser packaging is separate.
 gem "cmake-ast", git: "https://github.com/meleneth/cast.git", ref: "19f56fa01354c67c1c1c02a0af3b056423ea6b92"
 gem "feral", git: "https://github.com/meleneth/feral.git", ref: "8cd940d6838118962455904e3f5031f9eba33003", require: false
+gem "gast", git: "https://github.com/meleneth/gast.git", ref: "b72bf836bdfa89c71ac5250868976f351623161d"

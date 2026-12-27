@@ -1,4 +1,5 @@
 require "dast"
+require "gast"
 
 module Mobilis
   module ServiceWriter
@@ -84,9 +85,7 @@ module Mobilis
 
         File.write(".ruby-version", "ruby-#{version}\n")
 
-        Mobilis::FileLines.edit("Gemfile") do
-          replace_line(/^ruby\s+["']/) { %(ruby "#{version}") }
-        end
+        GAST.edit_file("Gemfile") { ruby version }
 
         original = DAST.parse_file("Dockerfile")
         updated = normalize_dockerfile(original, version, image, service_name, gem_paths)

@@ -2,6 +2,7 @@
 
 require "fileutils"
 require "dast"
+require "gast"
 
 module Mobilis
   module ServiceWriter
@@ -66,27 +67,23 @@ module Mobilis
       end
 
       def write_gemfile
-        lines = [
-          "# frozen_string_literal: true",
-          "",
-          "source \"https://rubygems.org\"",
-          "",
-          %(ruby "#{ruby_version}"),
-          "",
-          %(gem "rack", "~> 3.1"),
-          %(gem "rackup", "~> 2.2"),
-          %(gem "puma", "~> 7.1")
-        ]
-        gem_models.each { |gem| lines << gem.gemfile_line }
-        local_gems.each { |gem| lines << gem.gem_dependency.gemfile_line }
-        if realized_node.otel_enabled?
-          lines.concat([
-                         %(gem "opentelemetry-sdk"),
-                         %(gem "opentelemetry-exporter-otlp"),
-                         %(gem "opentelemetry-instrumentation-all")
-                       ])
-        end
-        File.write("Gemfile", "#{lines.uniq.join("\n")}\n")
+        version = ruby_version
+        dependencies = gem_models + local_gems.map(&:gem_dependency)
+        otel = realized_node.otel_enabled?
+
+        GAST.parse("# frozen_string_literal: true\n\n").edit do |gemfile|
+          source "https://rubygems.org"
+          ruby version
+          gem "rack", "~> 3.1"
+          gem "rackup", "~> 2.2"
+          gem "puma", "~> 7.1"
+          dependencies.each { |dependency| dependency.declare_in(gemfile) }
+          if otel
+            gem "opentelemetry-sdk"
+            gem "opentelemetry-exporter-otlp"
+            gem "opentelemetry-instrumentation-all"
+          end
+        end.write("Gemfile")
       end
 
       def write_dockerfile

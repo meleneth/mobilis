@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "gast"
+
 module Mobilis
   module Plugin
     # This plugin creates rails models defined on rails services
@@ -13,10 +15,10 @@ module Mobilis
 
       def hook_after_services_written
         directory_service.chdir_project(realized_node)
+        GAST.edit_file("Gemfile") { gem "graphql" }
         File.binwrite("tmp_install_graphql.sh", <<~HERE)
           #!/usr/bin/env bash
           set -exuo pipefail
-          bundle add graphql
           bundle install
           bundle exec rails generate graphql:install
           bundle install

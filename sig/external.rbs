@@ -24,3 +24,22 @@ end
 module Open3
   def self.capture2e: (Hash[String, String] env, String cmd, *String args) -> [String, Process::Status]
 end
+
+module GAST
+  class ScopeEditor
+    def gem: (String name, *String versions, ?requirements: Array[String]?, **untyped options) -> ScopeEditor
+    def source: (String url, **untyped options) -> ScopeEditor
+    def ruby: (*String versions, **untyped options) -> ScopeEditor
+    def gemspec: (**untyped options) -> ScopeEditor
+  end
+
+  class Document
+    def to_source: () -> String
+    def edit: () { (ScopeEditor) [self: ScopeEditor] -> untyped } -> Document
+    def write: (String path) -> Document
+  end
+
+  def self.parse: (String source) -> Document
+  def self.build: () { (ScopeEditor) [self: ScopeEditor] -> untyped } -> Document
+  def self.edit_file: (String path) { (ScopeEditor) [self: ScopeEditor] -> untyped } -> Document
+end

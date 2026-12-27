@@ -19,26 +19,13 @@ module Mobilis
         @version = version
       end
 
-      def bundle_add_args
-        args = [name]
-        args.concat(["--version", version]) if version
-        args.concat(["--git", git]) if git
-        args.concat(["--branch", branch]) if branch
-        args.concat(["--group", group]) if group
-        args.concat(["--path", path]) if path
-        args.concat(["--require", require_name]) if require_name
-        args
-      end
-
-      def gemfile_line
-        options = Array.new
-        options << %(git: #{git.inspect}) if git
-        options << %(branch: #{branch.inspect}) if branch
-        options << %(group: #{group.inspect}) if group
-        options << %(path: #{path.inspect}) if path
-        options << %(require: #{require_name.inspect}) if require_name
-        suffix = options.empty? ? "" : ", #{options.join(", ")}"
-        %(gem #{name.inspect}#{version ? ", #{version.inspect}" : ""}#{suffix})
+      # Translate the model's dependency intent, not source text or CLI flags.
+      def declare_in(gemfile)
+        groups = group&.split(",")&.map { |value| value.strip.to_sym }
+        options = {git: git, branch: branch, path: path, require: require_name,
+                   group: groups}.compact
+        requirements = version&.split(",")&.map(&:strip)
+        gemfile.gem(name, requirements: requirements, **options)
       end
 
       def to_h

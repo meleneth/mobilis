@@ -9,7 +9,7 @@ RSpec.describe Mobilis::Model::LocalGem do
   it "builds a path-based RubyGem dependency" do
     gem = described_class.new("mel-mnbme", require_name: "mel/mnbme")
 
-    expect(gem.gem_dependency.gemfile_line).to eq('gem "mel-mnbme", path: "../localgems/mel-mnbme", require: "mel/mnbme"')
+    expect(GAST.build { |file| gem.gem_dependency.declare_in(file) }.to_source).to eq('gem "mel-mnbme", path: "../localgems/mel-mnbme", require: "mel/mnbme"' + "\n")
   end
 
   it "round trips through a hash" do
@@ -44,7 +44,7 @@ RSpec.describe Mobilis::Model::LocalGem do
         # Exercise the same path dependency and automatic require used by Rails.
         service_dir = "#{dir}/service"
         FileUtils.mkdir_p(service_dir)
-        File.write("#{service_dir}/Gemfile", "#{gem.gem_dependency.gemfile_line}\n")
+        GAST.build { |file| gem.gem_dependency.declare_in(file) }.write("#{service_dir}/Gemfile")
         run_bundle(service_dir, "install", "--local")
         namespace = require_name ? "Shared::Library" : "SharedLibrary"
         command = %(require "bundler/setup"; Bundler.require; puts #{namespace}::VERSION)

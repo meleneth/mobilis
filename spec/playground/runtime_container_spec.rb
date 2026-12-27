@@ -15,6 +15,12 @@ RSpec.describe "playground Ruby WASM runtime container" do
     expect(application_dockerfile).to include("COPY --from=ruby_runtime /runtime/ruby+stdlib.wasm")
   end
 
+  it "packages GAST Ruby source without rebuilding the WASM runtime" do
+    expect(application_dockerfile).to include("github.com/meleneth/gast.git", "GAST_LIB_DIR=/opt/gast/lib")
+    build = File.read(File.join(root, "playground/scripts/build"))
+    expect(build).to include('cp -R "${gast_lib}/."', "src/lib/gast.rb")
+  end
+
   it "pins the native-extension dependency boundary" do
     versions = runtime_lock.specs.to_h { |specification| [specification.name, specification.version.to_s] }
 
